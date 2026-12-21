@@ -32,7 +32,11 @@ writer = Agent(
 )
 mas = MAS(
     [writer, judge],
-    script_nodes=[ScriptNode("count", uses="count_words"), ScriptNode("publish", uses="publish"), ScriptNode("sorry", uses="apologize")],
+    script_nodes=[
+        ScriptNode("count", uses="count_words"),
+        ScriptNode("publish", uses="publish"),
+        ScriptNode("sorry", uses="apologize"),
+    ],
     edges=[
         ("writer", "count"),
         ("count", "judge"),
