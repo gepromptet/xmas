@@ -103,8 +103,8 @@ as are those of a run stopped while it runs.
 A Python script node, a promptolution batch call or an MCP tool call is not cut. The run ends
 at the next boundary after it, and a script node may poll `xmas.cancel_flag()` to end early.
 Streaming is opt-in per model: `APILLM(..., stream=True)` streams each answer, so a cut
-call keeps the text received so far as its `raw_response`. Without it, `APILLM` sends the
-same request as before.
+call keeps the text received so far as its `raw_response`, and each record keeps the seconds
+to the first token as `ttft_s`. Without it, `APILLM` sends the same request as before.
 
 ## Racing branches: `first of`
 

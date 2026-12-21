@@ -15,6 +15,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
 
 import httpx2
@@ -28,6 +29,7 @@ from xmas.errors import BudgetExceeded, ErrorKind, RaceLost, RunStatus, Stopped,
 from xmas.graph import END
 from xmas.human import HumanNode, Question
 from xmas.llms.api_llm import APILLM, assemble
+from xmas.llms.call_log import CallLog
 from xmas.llms.meta import CallMeta, TokenPrice
 from xmas.nodes import ScriptNode, SubsystemNode
 from xmas.runtime import BATCH_QUERIES
@@ -405,7 +407,10 @@ def test_streaming_is_opt_in_and_equivalent() -> None:
     on, _ = wired([pieces], stream=True)
     (text, meta), (streamed_text, streamed_meta) = plain.generate_with_meta("hi"), on.generate_with_meta("hi")
     assert streamed_text == text == "half an ans"
-    assert dataclasses.replace(streamed_meta, latency_s=0) == dataclasses.replace(meta, latency_s=0)
+    assert dataclasses.replace(streamed_meta, latency_s=0, ttft_s=None) == dataclasses.replace(meta, latency_s=0)
+    assert meta.ttft_s is None
+    assert streamed_meta.ttft_s is not None
+    assert 0 <= streamed_meta.ttft_s <= streamed_meta.latency_s
     assert (meta.cost_usd, meta.error_kind, meta.served_model) == (0.0123, ErrorKind.LENGTH_CUT, "vendor/m-0613")
 
     # tool turns: the call deltas joined by index, the request the tool turn's plus the stream keys
@@ -422,7 +427,8 @@ def test_streaming_is_opt_in_and_equivalent() -> None:
     turn, streamed_turn = plain.get_tool_response_meta(messages, [add]), on.get_tool_response_meta(messages, [add])
     requests = [ToolCallRequest("c1", "add", '{"a": 40}'), ToolCallRequest("c2", "add", '{"a": 1, "b": 1}')]
     assert turn[:2] == streamed_turn[:2] == ("", requests)
-    assert dataclasses.replace(streamed_turn[2], latency_s=0) == dataclasses.replace(turn[2], latency_s=0)
+    assert dataclasses.replace(streamed_turn[2], latency_s=0, ttft_s=None) == dataclasses.replace(turn[2], latency_s=0)
+    assert streamed_turn[2].ttft_s is not None
     sent_body, streamed_body = json.loads(plain_sent[0]), json.loads(on_sent[0])
     assert streamed_body == {**sent_body, "stream": True, "stream_options": {"include_usage": True}}
 
@@ -945,3 +951,32 @@ def test_a_batch_runs_at_most_batch_queries_at_once() -> None:
     traces = mas.run_batch([str(item) for item in range(3 * BATCH_QUERIES)])
     assert [trace.error for trace in traces] == [None] * (3 * BATCH_QUERIES)
     assert most[0] == BATCH_QUERIES
+
+
+def test_a_streamed_visit_records_its_time_to_first_token(tmp_path: Path) -> None:
+    log = CallLog()
+    on, _ = wired([streamed({"content": "o"}, {"content": "k"}, usage=USAGE)], stream=True, call_log=log)
+    on.full_response = True
+    plain, _ = wired([answer("ok", usage=USAGE).model_dump(mode="json")])
+    plain.full_response = True
+    mas = MAS(
+        [
+            Agent("first", prompt="Say {query}", output="draft", model="streamer"),
+            Agent("second", prompt="{draft}", inputs=["draft"], output="prediction"),
+        ],
+        edges=[("first", "second")],
+        llm=plain,
+        llms={"streamer": on},
+        store=str(tmp_path / "runs.db"),
+        version=2,
+    )
+    trace = mas.run("hi")
+    first, second = trace.records
+    assert first.ttft_s is not None
+    assert 0 <= first.ttft_s <= (first.latency_s or 0)
+    assert second.ttft_s is None
+    assert first.to_dict()["ttft_s"] == first.ttft_s
+    assert log.records[0].ttft_s is not None
+    assert trace.run_id is not None
+    calls = mas.runs().calls(trace.run_id)
+    assert [call["ttft_s"] is not None for call in calls] == [True, False]

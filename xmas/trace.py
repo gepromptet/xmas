@@ -159,6 +159,10 @@ class AgentRecord:
             ``None`` when the visit made no call or the provider sent none.
         system_prompt: The system prompt the visit's calls were sent, when it
             is not promptolution's default; ``None`` for the default.
+        ttft_s: Seconds from the start of the visit's first answered call to
+            its first generated token, when the model streams
+            (``APILLM(stream=True)``); ``None`` otherwise. Left out of ``==``,
+            like ``latency_s``.
         kind: What kind of node ran: ``"agent"``, ``"script"`` for a script node,
             ``"subsystem"`` for a subsystem, or ``"human"`` for a human node, whose
             ``raw_response`` is its answer's JSON.
@@ -200,6 +204,7 @@ class AgentRecord:
     logprobs: tuple[tuple[str, float], ...] | None = None
     response_id: str | None = None
     system_prompt: str | None = None
+    ttft_s: float | None = field(default=None, compare=False)
     kind: str = "agent"
     rejected: tuple[Rejected, ...] = ()
     error: str | None = None
@@ -242,6 +247,7 @@ class AgentRecord:
             "logprobs": None if self.logprobs is None else [[token, logprob] for token, logprob in self.logprobs],
             "response_id": self.response_id,
             "system_prompt": self.system_prompt,
+            "ttft_s": self.ttft_s,
             "kind": None if self.kind == "agent" else self.kind,
             "rejected": [rejected.to_dict() for rejected in self.rejected] or None,
             "error": self.error,

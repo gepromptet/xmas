@@ -7,7 +7,7 @@ filled through the same serializer calls, so either saver opens a file the
 other wrote. Beside them, a run writes as it goes (:class:`RunLog`): its row
 in ``xmas_runs`` when it starts and when it ends, one row in ``xmas_records``
 the moment each visit's record is kept, one in ``xmas_events`` per event and
-one in ``xmas_calls`` per model call (its completion id and logprobs
+one in ``xmas_calls`` per model call (its completion id, logprobs and time to first token
 included); ``xmas_questions`` holds one row per
 question a run put to a person. Records, events and calls are only added, each
 in a transaction of its own, so a run that dies keeps what it wrote, and
@@ -194,17 +194,22 @@ CREATE TABLE IF NOT EXISTS xmas_calls (
     error TEXT,
     params TEXT,
     response_id TEXT,
-    logprobs TEXT
+    logprobs TEXT,
+    ttft_s REAL
 );
 CREATE INDEX IF NOT EXISTS xmas_calls_run ON xmas_calls (run_id);
 """
-ADDED_COLUMNS = (("xmas_calls", "response_id", "TEXT"), ("xmas_calls", "logprobs", "TEXT"))
+ADDED_COLUMNS = (
+    ("xmas_calls", "response_id", "TEXT"),
+    ("xmas_calls", "logprobs", "TEXT"),
+    ("xmas_calls", "ttft_s", "REAL"),
+)
 """Columns added to a table after its first release, given to a file that predates them."""
 LOGGED = ("xmas_records", "xmas_events", "xmas_calls")
 RUN_COLUMNS = "run_id, system_id, status, created_at, updated_at, paused, totals, ended_at"
 CALL_COLUMNS = (
     "call_id", "run_id", "node", "ts", "model", "served_model", "tokens", "cost_usd", "latency_s", "finish_reason",
-    "error_kind", "error", "params", "response_id", "logprobs",
+    "error_kind", "error", "params", "response_id", "logprobs", "ttft_s",
 )  # fmt: skip
 SECRET = re.compile(r"(^|_)(key|secret|token|password|credentials?)$|auth|header", re.IGNORECASE)
 """The call parameters a call row leaves out: keys, tokens, passwords and headers."""
@@ -824,6 +829,7 @@ class RunLog:
                 None if sent is None else json.dumps(sent, default=str),
                 None if meta is None else meta.response_id,
                 None if meta is None or meta.logprobs is None else json.dumps([list(pair) for pair in meta.logprobs]),
+                None if meta is None else meta.ttft_s,
             ),
         )
 

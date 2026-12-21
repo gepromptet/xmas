@@ -60,6 +60,12 @@ class Progress:
     text: list[str] = field(default_factory=list)
     model: str | None = None
     started: float = field(default_factory=time.perf_counter)
+    first_token: float | None = None
+
+    @property
+    def ttft_s(self) -> float | None:
+        """Seconds from the attempt's start to its first generated token, or ``None`` before one arrived."""
+        return None if self.first_token is None else self.first_token - self.started
 
 
 # ask's thread sets an attempt's progress; the request coroutine, scheduled from
@@ -222,6 +228,7 @@ class APILLM(promptolution.APILLM):
         tokens = estimate if meta.tokens is None else meta.tokens
         fields.setdefault("params", self.call_params())
         fields.setdefault("logprobs", meta.logprobs)
+        fields.setdefault("ttft_s", meta.ttft_s)
         self.log_call(
             "generate",
             started,
@@ -517,7 +524,8 @@ class APILLM(promptolution.APILLM):
             finally:
                 current_progress.reset(token)
             completion = self.wait_for_attempt(future, what, flag, progress, paid)
-            meta = meta_from_completion(completion, time.perf_counter() - progress.started, self.price, sent)
+            latency = time.perf_counter() - progress.started
+            meta = meta_from_completion(completion, latency, self.price, sent, progress.ttft_s)
             paid = meta if paid is None else paid.combine(meta)
             if completion.choices:
                 message = completion.choices[0].message
@@ -577,7 +585,7 @@ class APILLM(promptolution.APILLM):
         future.cancel()
         received = "".join(progress.text)
         tokens = None if progress.messages is None else turn_usage(approximate_tokens, progress.messages, received, [])
-        cut = cut_meta(time.perf_counter() - progress.started, tokens, progress.model, self.price)
+        cut = cut_meta(time.perf_counter() - progress.started, tokens, progress.model, self.price, progress.ttft_s)
         flag.check(cut if paid is None else paid.combine(cut), received)
 
     async def send_with_retries(self, request: dict[str, Any]) -> ChatCompletion:
@@ -605,14 +613,22 @@ class APILLM(promptolution.APILLM):
         progress = current_progress.get() or Progress()
         progress.messages = kwargs["messages"]
         progress.text.clear()  # a retry starts its answer anew
+        progress.first_token = None
         chunks: list[ChatCompletionChunk] = []
         stream = await self.client.chat.completions.create(**{**kwargs, **STREAM})  # as call_params records it
         try:
             async for chunk in stream:
                 chunks.append(chunk)
                 progress.model = chunk.model or progress.model
-                if chunk.choices and chunk.choices[0].delta.content:
-                    progress.text.append(chunk.choices[0].delta.content)
+                delta = chunk.choices[0].delta if chunk.choices else None
+                if (
+                    delta is not None
+                    and progress.first_token is None
+                    and (delta.content or delta.tool_calls or delta.refusal)
+                ):
+                    progress.first_token = time.perf_counter()
+                if delta is not None and delta.content:
+                    progress.text.append(delta.content)
         finally:
             await stream.close()
         return assemble(chunks)

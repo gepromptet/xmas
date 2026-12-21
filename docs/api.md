@@ -163,7 +163,7 @@ Per-call records: pass `call_log=CallLog()` and every call leaves a `CallRecord`
 `call_id` (UUID4), a `ts` (start time, ISO 8601 with offset), the `params` it was sent
 (`max_tokens` plus `call_kwargs`, minus `extra_headers`, plus the `system_prompt` when it is not the default),
 the provider's `response_id` (`response_ids` for a batch) and, on xmas's own path, the call's `logprobs` when
-the request asked for them.
+the request asked for them and its time to first token (`ttft_s`) when the model streams.
 `CallLog(capture_text=True)` also records `prompt`, `system_prompt` and `response`; a batch
 stays one record and fills `prompts`, `system_prompts`, `responses` instead.
 A provider or tool error raises `XmasError` (under Budgets and errors), which
@@ -622,7 +622,8 @@ run is marked stopped instead; `False` means no such run is running or paused.
 A run id given to `run_state` that is running ("is in use by a running run") or
 kept in the store ("is taken") is refused, and so is a `/` in the id of a run
 that can pause, since it names the threads of the run's items and subsystems. `APILLM(stream=True)` streams, so a
-cut call keeps its partial answer; the default request is unchanged.
+cut call keeps its partial answer, and each record and call keeps its time to first token as `ttft_s`; the
+default request is unchanged.
 
 **`first of`** edges (`EdgeKind.FIRST`, `a -> b: first of` in a spec) from one
 node form a race of agents, script nodes or subsystems that write the same values and go on

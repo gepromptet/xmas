@@ -279,6 +279,7 @@ def test_full_response_keeps_usage_cost_and_finish(monkeypatch: pytest.MonkeyPat
         "logprobs": None,
         "response_id": "x",
         "system_prompt": None,
+        "ttft_s": None,
     }
     record = AgentRecord("a", 0, "p", "p", {}, {}, **fields)
     assert (record.cost_usd, record.tokens, record.served_model) == (0.0123, RICH, "vendor/m-0613")
