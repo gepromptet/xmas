@@ -44,16 +44,28 @@ CUT = CallMeta(latency_s=0.1, tokens=TokenUsage(3, 1), cost_usd=CUT_USD)
 
 
 class PollingLLM(MockLLM):
-    """A model thinking ``seconds(prompt)`` per prompt, polling its call's cancel flag as a streaming wrapper does."""
+    """A model thinking ``seconds(prompt)`` per prompt, polling its call's cancel flag as a streaming wrapper does.
 
-    def __init__(self, seconds: Callable[[str], float] = lambda prompt: 5.0) -> None:
+    ``after`` orders calls without relying on time: a prompt that starts with one of its keys only begins to
+    think once a call whose prompt starts with the key's value has started.
+    """
+
+    def __init__(
+        self, seconds: Callable[[str], float] = lambda prompt: 5.0, *, after: dict[str, str] | None = None
+    ) -> None:
         """Answer "done" after the prompt's time, unless the flag is set first."""
         super().__init__(meta=True)
         self.seconds = seconds
+        self.after = after or {}
+        self.arrived = threading.Condition()
 
     def generate_with_meta(self, prompt: str, system_prompt: str = "") -> tuple[str, CallMeta]:
         """Wait out the prompt's time; a set flag cuts the call with :data:`CUT` and the text so far."""
-        self.calls.append(prompt)
+        with self.arrived:
+            self.calls.append(prompt)
+            self.arrived.notify_all()
+            needed = tuple(other for mine, other in self.after.items() if prompt.startswith(mine))
+            assert self.arrived.wait_for(lambda: all(any(c.startswith(n) for c in self.calls) for n in needed), 30)
         flag = cancel_flag()
         assert flag is not None, "a metered call sees its flag"
         ends = time.monotonic() + self.seconds(prompt)
@@ -686,7 +698,8 @@ def slow(outline: str) -> str:
 
 
 def test_the_first_of_a_race_writes() -> None:
-    model = PollingLLM(lambda prompt: SECONDS[prompt.split()[0]])
+    # quick answers only once careful's call has started, so the loser is cut mid-call on any host
+    model = PollingLLM(lambda prompt: SECONDS[prompt.split()[0]], after={"Quick": "Careful"})
     events: list[Event] = []
     mas = racing(model)
     assert mas.checked().joins["polish"].kind == "join"  # the race is one group of the join
