@@ -7,16 +7,16 @@ import math
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Any
 
-from xmas.optimization.broker import Board, ProxyTask, Request, rounds
-from xmas.optimization.optimizer import MASOptimizer
-from xmas.optimization.updaters import AgentPromptView, movable_agents
+from xmas.optimizers.broker import Board, ProxyTask, Request, rounds
+from xmas.optimizers.optimizer import MASOptimizer
+from xmas.optimizers.updaters import AgentPromptView, movable_agents
 from xmas.prompts import encode_prompts
 
 if TYPE_CHECKING:
     from promptolution.optimizers.base_optimizer import BaseOptimizer
 
     from xmas.mas import MAS
-    from xmas.optimization.attribution import Attributor
+    from xmas.optimizers.attribution import Attributor
     from xmas.tasks.base import MASTask
     from xmas.trace import Trace
 
@@ -32,13 +32,13 @@ class CantanteOptimizer(MASOptimizer):
     one agent at a time, nor all at once by brute force. Each agent gets its own
     prompt optimizer; those optimizers run together; and the system evaluation
     they share is split back into per-agent credit by an
-    :class:`~xmas.optimization.attribution.Attributor`. An agent whose change
+    :class:`~xmas.optimizers.attribution.Attributor`. An agent whose change
     helped sees a better score, one whose change hurt sees a worse one, and
     neither had to be evaluated in isolation.
 
     The inner optimizers are ordinary promptolution optimizers, unmodified. They
     are suspended on a proxy task while the system evaluation happens; see
-    :mod:`xmas.optimization.broker` for why that needs threads.
+    :mod:`xmas.optimizers.broker` for why that needs threads.
 
     Attributes:
         mas: The current best system.

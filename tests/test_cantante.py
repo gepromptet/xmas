@@ -21,10 +21,10 @@ from promptolution.tasks.base_task import EvalResult
 from promptolution.utils.prompt import Prompt
 
 from xmas import MAS, Agent, MASTask
-from xmas.optimization import broker, cantante
-from xmas.optimization.attribution import UniformAttributor
-from xmas.optimization.cantante import CantanteOptimizer
-from xmas.optimization.updaters import AgentPromptView, movable_agents
+from xmas.optimizers import broker, cantante
+from xmas.optimizers.attribution import UniformAttributor
+from xmas.optimizers.cantante import CantanteOptimizer
+from xmas.optimizers.updaters import AgentPromptView, movable_agents
 from xmas.trace import AgentRecord, Trace
 
 from .conftest import MockLLM

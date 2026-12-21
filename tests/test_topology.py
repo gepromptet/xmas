@@ -19,10 +19,10 @@ from xmas import MAS, Agent, Budget, Edge, MASTask, ScriptNode
 from xmas.edges import EdgeKind
 from xmas.graph import END, START, back_edges
 from xmas.health import HealthSettings
-from xmas.optimization.evolution import EvolutionaryTopologyOptimizer
-from xmas.optimization.graph_updater import GraphUpdater
-from xmas.optimization.synthesis import LLMPromptSynthesizer, MechanicalSynthesizer, Rewrite
-from xmas.optimization.topology import (
+from xmas.optimizers.evolution import EvolutionaryTopologyOptimizer
+from xmas.optimizers.graph_updater import GraphUpdater
+from xmas.optimizers.synthesis import LLMPromptSynthesizer, MechanicalSynthesizer, Rewrite
+from xmas.optimizers.topology import (
     TopologyBudget,
     add_agent,
     crossover,
@@ -33,7 +33,7 @@ from xmas.optimization.topology import (
     terminals,
     within_budget,
 )
-from xmas.optimization.updaters import PromptUpdater
+from xmas.optimizers.updaters import PromptUpdater
 
 from .conftest import MockLLM, count_words
 

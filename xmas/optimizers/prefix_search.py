@@ -10,12 +10,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from xmas.optimization.optimizer import MASOptimizer
-from xmas.optimization.updaters import movable_agents, weakest
+from xmas.optimizers.optimizer import MASOptimizer
+from xmas.optimizers.updaters import movable_agents, weakest
 
 if TYPE_CHECKING:
     from xmas.mas import MAS
-    from xmas.optimization.attribution import Attributor
+    from xmas.optimizers.attribution import Attributor
     from xmas.tasks.base import MASTask
 
 __all__ = [

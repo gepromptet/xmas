@@ -1600,7 +1600,7 @@ def test_cantante_block_runs_as_written(tmp_path: Path, monkeypatch: pytest.Monk
 
     from promptolution.optimizers import OPRO
 
-    from xmas.optimization import CantanteOptimizer, ContrastiveAttributor
+    from xmas.optimizers import CantanteOptimizer, ContrastiveAttributor
 
     task = GSM8KTask.from_huggingface(split="train", n=50)  # needs: uv run --with datasets
     optimizer = CantanteOptimizer(team, task, ContrastiveAttributor(llm), OPRO, optimizer_kwargs={"meta_llm": llm})
@@ -1612,7 +1612,7 @@ def test_cantante_block_runs_as_written(tmp_path: Path, monkeypatch: pytest.Monk
 
 def test_a_frozen_node_is_never_an_optimizer_target_and_makes_the_system_version_2() -> None:
     """Mirrors docs/guide/optimization.md."""
-    from xmas.optimization.updaters import movable_agents
+    from xmas.optimizers.updaters import movable_agents
 
     intern, boss = quickstart_agents()
     boss.frozen = True

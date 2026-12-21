@@ -1,7 +1,7 @@
 # Seed parity fixture
 
 A trimmed copy of the seed implementation, kept so that
-`xmas.optimization.attribution.ContrastiveAttributer` can be checked against the
+`xmas.optimizers.attribution.ContrastiveAttributer` can be checked against the
 code it came from rather than against a golden file this repository wrote
 for itself.
 

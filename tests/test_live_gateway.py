@@ -14,7 +14,7 @@ from promptolution.optimizers.evoprompt_ga import EvoPromptGA
 from promptolution.utils.prompt import Prompt
 
 from xmas import APILLM, MAS, Agent
-from xmas.optimization import (
+from xmas.optimizers import (
     CantanteOptimizer,
     ContrastiveAttributor,
     EvolutionaryTopologyOptimizer,

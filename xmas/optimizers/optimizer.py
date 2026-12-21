@@ -9,7 +9,7 @@ from promptolution.utils.prompt import Prompt
 
 if TYPE_CHECKING:
     from xmas.mas import MAS
-    from xmas.optimization.attribution import Attributor
+    from xmas.optimizers.attribution import Attributor
     from xmas.tasks.base import MASTask
     from xmas.trace import Trace
 

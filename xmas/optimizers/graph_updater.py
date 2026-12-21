@@ -9,9 +9,9 @@ from xmas.agent import Agent
 from xmas.edges import Edge, EdgeKind
 from xmas.graph import SENTINELS, START, ancestors, build_graph
 from xmas.mas import MAS
-from xmas.optimization.synthesis import LLMPromptSynthesizer, MechanicalSynthesizer, Rewrite
-from xmas.optimization.topology import Edges, Fixed, TopologyBudget, crossover, mas_edges, mutate, terminals
-from xmas.optimization.updaters import weakest
+from xmas.optimizers.synthesis import LLMPromptSynthesizer, MechanicalSynthesizer, Rewrite
+from xmas.optimizers.topology import Edges, Fixed, TopologyBudget, crossover, mas_edges, mutate, terminals
+from xmas.optimizers.updaters import weakest
 from xmas.spec import VERSION_2
 
 if TYPE_CHECKING:
@@ -33,14 +33,14 @@ class GraphUpdater:
     Three things happen for every candidate, and skipping any one of them makes the search
     look like it is working while it is not:
 
-    1. the edge set is mutated (:mod:`xmas.optimization.topology`);
+    1. the edge set is mutated (:mod:`xmas.optimizers.topology`);
     2. every agent's declared inputs are rewired to its new predecessors, because
        an agent that keeps its old inputs never reads the new edge;
     3. the prompts of the agents whose inputs changed are rewritten, because a
        prompt that never names a variable renders without it.
 
     A typed system mutates around what it holds still (see
-    :class:`~xmas.optimization.topology.Fixed`): script nodes and subsystems stay script nodes and
+    :class:`~xmas.optimizers.topology.Fixed`): script nodes and subsystems stay script nodes and
     subsystems, human nodes, frozen agents and conditional edges stay as they are,
     and a candidate its own check refuses is dropped rather than returned. A
     candidate keeps the parent's asker and run store.

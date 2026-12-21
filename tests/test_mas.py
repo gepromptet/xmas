@@ -13,8 +13,8 @@ from xmas import MAS, Agent
 from xmas.budget import Budget
 from xmas.errors import ErrorKind, RunStatus
 from xmas.graph import END, START
-from xmas.optimization.attribution import ContrastiveAttributor
-from xmas.optimization.attribution import prompt as attribution_prompt
+from xmas.optimizers.attribution import ContrastiveAttributor
+from xmas.optimizers.attribution import prompt as attribution_prompt
 
 from .conftest import MockLLM, status_error
 
