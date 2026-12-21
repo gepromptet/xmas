@@ -39,7 +39,7 @@ class GraphUpdater:
     3. the prompts of the agents whose inputs changed are rewritten, because a
        prompt that never names a variable renders without it.
 
-    A version 2 system mutates around what it holds still (see
+    A typed system mutates around what it holds still (see
     :class:`~xmas.optimization.topology.Fixed`): script nodes and subsystems stay script nodes and
     subsystems, human nodes, frozen agents and conditional edges stay as they are,
     and a candidate its own check refuses is dropped rather than returned. A
@@ -107,7 +107,7 @@ class GraphUpdater:
     def recombine(self, first: MAS, second: MAS, n: int) -> list[MAS]:
         """Propose up to ``n`` runnable candidates inheriting topology from two parents.
 
-        A version 2 child keeps what ``first`` holds still.
+        A typed child keeps what ``first`` holds still.
         """
         parents = ((self.names_of(first), self.edges_of(first)), (self.names_of(second), self.edges_of(second)))
         entry, fixed = self.entry_of(first), self.fixed_of(first)
@@ -117,11 +117,11 @@ class GraphUpdater:
     # -------------------------------------------------------------- building
 
     def build(self, mas: MAS, candidates: Iterable[tuple[list[str], Edges]], n: int) -> list[MAS]:
-        """Build up to ``n`` candidates, best first, dropping those a version 2 check refuses.
+        """Build up to ``n`` candidates, best first, dropping those a typed check refuses.
 
-        The operators know a version 2 system's budget and what it holds still,
+        The operators know a typed system's budget and what it holds still,
         not its reads, types and joins, so :func:`~xmas.check.check_system` has
-        the last word. A version 1 candidate the operators passed always builds,
+        the last word. A plain candidate the operators passed always builds,
         so a refusal there is a defect and is raised.
         """
         built: list[MAS] = []
@@ -136,10 +136,10 @@ class GraphUpdater:
         return built
 
     def rebuild(self, mas: MAS, names: list[str], edges: Edges) -> MAS:
-        """Build a runnable system from a mutated topology; ``ValueError`` if a version 2 candidate does not check.
+        """Build a runnable system from a mutated topology; ``ValueError`` if a typed candidate does not check.
 
         Script nodes, subsystems and human nodes come over as they are, and so do the agents whose
-        predecessors did not change, frozen ones among them; a version 2 system
+        predecessors did not change, frozen ones among them; a typed system
         also keeps its conditional edges and its named ``START``/``END`` edges,
         in the parent's order.
         """
@@ -188,7 +188,7 @@ class GraphUpdater:
         return parent.output if parent is not None else f"{name}_out"
 
     def inputs_for(self, names: list[str], wiring: Edges, outputs: dict[str, str]) -> dict[str, list[str]]:
-        """Work out what each agent of a version 1 candidate reads, from who now feeds it.
+        """Work out what each agent of a plain candidate reads, from who now feeds it.
 
         The topology decides, and the prompt is written to match: deriving the
         inputs from a prompt's placeholders would let a prompt rewrite silently
@@ -206,7 +206,7 @@ class GraphUpdater:
         return resolved
 
     def wiring_of(self, mas: MAS, names: list[str], edges: Edges) -> list[Edge]:
-        """Return a version 2 candidate's edges as the ``MAS`` takes them.
+        """Return a typed candidate's edges as the ``MAS`` takes them.
 
         The parent's ``Edge`` objects are reused wherever their pair survives,
         so conditional edges keep their kind, predicate and declared order (a
@@ -224,7 +224,7 @@ class GraphUpdater:
         return [*kept, *(Edge(source, target) for source, target in edges if (source, target) not in known)]
 
     def reads_for(self, mas: MAS, names: list[str], edges: Edges, wiring: list[Edge]) -> dict[str, list[str]]:
-        """Work out what each agent of a version 2 candidate reads, invented ones included, in node order.
+        """Work out what each agent of a typed candidate reads, invented ones included, in node order.
 
         An agent whose predecessors did not change keeps its reads, which covers
         every frozen agent and every endpoint of a conditional edge. Any other
@@ -268,7 +268,7 @@ class GraphUpdater:
         return sorted((source, target) for source, target in pairs if not {source, target}.intersection(SENTINELS))
 
     def fixed_of(self, mas: MAS) -> Fixed | None:
-        """Return what no mutation of a version 2 system may change, or ``None`` for version 1.
+        """Return what no mutation of a typed system may change, or ``None`` for a plain system.
 
         Frozen nodes, human nodes, the ends of conditional edges and every
         member of a ``for each`` chain are held, so no mutation breaks a chain

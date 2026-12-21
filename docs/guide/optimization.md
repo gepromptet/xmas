@@ -16,7 +16,7 @@ best.to_yaml("team-optimized.yaml")
 ```
 
 `boss.frozen = True` (or `Agent(..., frozen=True)`, on any kind of node) keeps a node as it is.
-No optimizer changes its prompt, model, reads, writes or edges. A frozen node makes the system version 2, so keep its
+No optimizer changes its prompt, model, reads, writes or edges. A frozen node makes the system typed, so keep its
 `to_dict()` instead of a YAML file. `EvolutionaryTopologyOptimizer` searches the wiring.
 It keeps script nodes, subsystems, human nodes, frozen nodes, conditional edges and every `for each`
 chain as they are, and drops any candidate the check refuses. Script nodes are never part of the

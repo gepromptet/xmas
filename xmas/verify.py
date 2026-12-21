@@ -252,7 +252,7 @@ def lists(data: dict[str, Any]) -> dict[str, Any]:
     return {key: list(value) if isinstance(value, tuple) else value for key, value in data.items()}
 
 
-def verify(  # noqa: PLR0913  the public signature, kept for version 1 callers
+def verify(  # noqa: PLR0913  the public signature, kept for existing callers
     mas: MAS,
     level: int = 1,
     *,

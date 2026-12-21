@@ -1,4 +1,4 @@
-"""Version 2 operators in the engine: when, else, while, switch, merges, joins and ``on error``.
+"""Typed operators in the engine: when, else, while, switch, merges, joins and ``on error``.
 
 The models are scripted doubles.
 """

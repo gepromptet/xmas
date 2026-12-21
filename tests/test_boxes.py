@@ -1,4 +1,4 @@
-"""Version 2 subsystems in the engine: a whole inner system runs as one node, on the outer run's meter.
+"""Typed subsystems in the engine: a whole inner system runs as one node, on the outer run's meter.
 
 The models are scripted doubles.
 """

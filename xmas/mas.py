@@ -77,7 +77,7 @@ class MAS(BasePredictor):
     the per-node model bindings, are all reachable as ordinary attributes, and
     :meth:`copy` is how candidates are derived from them.
 
-    A system is version 1 or version 2. Version 2 adds script nodes (nodes that run a
+    A system is plain or typed. A typed system adds script nodes (nodes that run a
     callable without a model), subsystems (nodes that run a whole system), human
     nodes (which ask a person), typed values, answer forms, declared inputs and
     conditional edges, and is checked by :func:`xmas.check.check_system` when
@@ -86,9 +86,9 @@ class MAS(BasePredictor):
     Attributes:
         agents: Agents keyed by name. Mutable, so ``mas.agents["solver"].prompt``
             is a supported edit.
-        script_nodes: Script nodes keyed by name; empty in version 1.
-        subsystem_nodes: Subsystems keyed by name; empty in version 1.
-        human_nodes: Human nodes keyed by name; empty in version 1.
+        script_nodes: Script nodes keyed by name; empty in a plain system.
+        subsystem_nodes: Subsystems keyed by name; empty in a plain system.
+        human_nodes: Human nodes keyed by name; empty in a plain system.
         frozen: Names of the frozen nodes (each node's ``frozen``),
             which no optimizer may change.
         health: The thresholds of the run's health signals, or ``None`` for
@@ -96,7 +96,7 @@ class MAS(BasePredictor):
         edges: The declared edges, in order, without the implicit wiring from
             :data:`~xmas.graph.START` and to :data:`~xmas.graph.END`.
         inputs: The values a run starts with, with their types; ``{query: text}``
-            unless a version 2 system declares others.
+            unless a typed system declares others.
         merges: ``{value: "last"}`` for values several nodes may write.
         each: ``{node: ForEach}`` for the nodes of ``for each`` chains.
         outputs: The declared outputs with their types; a run's
@@ -107,10 +107,10 @@ class MAS(BasePredictor):
         models: ``{model name: Capabilities}``: what each bound model takes and
             gives besides text, as declared, a :class:`~xmas.config.ModelEntry`
             where the name stands for another catalogue id or sets parameters;
-            empty when none is (and in version 1).
+            empty when none is (and in a plain system).
         version: 1 or 2.
-        info: What the version 2 check learned (types, writers, joins); ``None``
-            in version 1.
+        info: What the typed check learned (types, writers, joins); ``None``
+            in a plain system.
         graph: The topology as a ``networkx.DiGraph`` over node names plus the
             :data:`~xmas.graph.START` and :data:`~xmas.graph.END` sentinels.
         llm: The default model, used by any agent without its own binding.
@@ -122,7 +122,7 @@ class MAS(BasePredictor):
         store: Where runs are logged and paused runs kept: a store, or
             ``None`` for the one :func:`xmas.store.open_store` opens on first
             use; never part of the spec.
-        max_visits: How often one agent of a version 1 cycle may run in a single
+        max_visits: How often one agent of a plain cycle may run in a single
             query before its back edges close.
         last_trace: Trace of the most recent :meth:`__call__`, or ``None`` before any.
         last_traces: Traces of the most recent :meth:`predict` or :meth:`run_batch`
@@ -205,7 +205,7 @@ class MAS(BasePredictor):
             max_tool_rounds: Model turns per agent visit that may request tools,
                 before one last turn with the tools withheld.
             max_visits: How often one agent may run in a single query before its
-                version 1 back edges close; a ``while`` edge carries its own.
+                plain back edges close; a ``while`` edge carries its own.
             budget: Limits for each run, and for each item of a batch; a run
                 that reaches one ends with status ``over_budget``.
             script_nodes: Nodes that run a registered callable.
@@ -218,7 +218,7 @@ class MAS(BasePredictor):
                 another name, ``inputs``, ``state``, a frozen node, ``each``,
                 ``outputs``, ``retry``, ``prompt_names`` or ``models`` are
                 used, else 1.
-            subsystem_nodes: Nodes that run a whole version 2 system.
+            subsystem_nodes: Nodes that run a whole typed system.
             health: Thresholds of the health signals; ``None`` keeps the
                 defaults.
             each: ``{node: form}`` for every node of a ``for each`` chain, the
@@ -245,7 +245,7 @@ class MAS(BasePredictor):
                 first needs it. Never part of the spec.
 
         Raises:
-            ValueError: If the system is not runnable. A version 2 system
+            ValueError: If the system is not runnable. A typed system
                 raises once, listing every problem
                 :func:`~xmas.check.check_system` finds.
         """
@@ -312,7 +312,7 @@ class MAS(BasePredictor):
         inputs: Mapping[str, str | ValueType] | None,
         state: Mapping[str, Mapping[str, str]] | None,
     ) -> int:
-        """Return the version asked for, else 2 when a version 2 feature (``nodes`` among them) is used, else 1."""
+        """Return the version asked for, else 2 when a typed feature (``nodes`` among them) is used, else 1."""
         uses_v2 = (
             bool(nodes or self.each or self.outputs or self.retry or self.prompt_names)
             or any(node.frozen for node in [*agents, *nodes])
@@ -328,12 +328,12 @@ class MAS(BasePredictor):
         if inferred == 1 and uses_v2:
             raise ValueError(
                 "Script nodes, subsystems, human nodes, inputs, outputs, state, frozen nodes, models, for each, retry, "
-                "shared prompts, read maps, conditional edges and typed writes need version 2."
+                "shared prompts, read maps, conditional edges and typed writes need a typed system."
             )
         return inferred
 
     def build_v1(self) -> None:
-        """Build and check a version 1 topology, and resolve every agent's tools, so it fails now, not mid-run."""
+        """Build and check a plain topology, and resolve every agent's tools, so it fails now, not mid-run."""
         self.inputs, self.merges, self.info = dict(QUERY_ONLY), {}, None
         self.graph = build_graph(list(self.agents), [(edge.source, edge.target) for edge in self.edges])
         validate_graph(self.graph)
@@ -346,7 +346,7 @@ class MAS(BasePredictor):
     def build_v2(
         self, inputs: Mapping[str, str | ValueType] | None, state: Mapping[str, Mapping[str, str]] | None
     ) -> None:
-        """Keep a version 2 system's inputs and merges, then check it whole, so it fails now, not mid-run."""
+        """Keep a typed system's inputs and merges, then check it whole, so it fails now, not mid-run."""
         self.inputs = typed(inputs if inputs is not None else QUERY_ONLY)
         for value, entry in (state or {}).items():
             if entry != {"merge": MERGE_LAST}:
@@ -359,8 +359,8 @@ class MAS(BasePredictor):
         """Build the system one item of a chain runs; :func:`~xmas.check.check_system` asks for it."""
         return ChainSystem(self, shape, inputs, written)
 
-    def checked(self, refusal: str = "A version 1 system is not checked.") -> SystemInfo:
-        """Return what the check learned, which only a version 2 system has; ``refusal`` is the ValueError's text."""
+    def checked(self, refusal: str = "A plain system is not checked.") -> SystemInfo:
+        """Return what the check learned, which only a typed system has; ``refusal`` is the ValueError's text."""
         if self.info is None:
             raise ValueError(refusal)
         return self.info
@@ -422,7 +422,7 @@ class MAS(BasePredictor):
 
     @property
     def while_edges(self) -> tuple[tuple[str, str], ...]:
-        """The ``(source, target)`` of every ``while`` edge, in declared order: the loops of a version 2 run."""
+        """The ``(source, target)`` of every ``while`` edge, in declared order: the loops of a typed run."""
         return tuple((edge.source, edge.target) for edge in self.edges if edge.kind is EdgeKind.WHILE)
 
     def capabilities(self, agent: Agent) -> Capabilities:
@@ -514,8 +514,8 @@ class MAS(BasePredictor):
     ) -> Trace:
         """Run the system on its inputs, given by name, and return the trace of the run.
 
-        A version 2 system takes exactly its inputs, each a value of its type,
-        and its trace's ``outputs`` hold the declared outputs. A version 1
+        A typed system takes exactly its inputs, each a value of its type,
+        and its trace's ``outputs`` hold the declared outputs. A plain
         system takes text values, ``query`` among them, and runs as :meth:`run`
         runs. ``on_event`` hears every visit's and item's start and end; it is
         called on the run's threads, so it must be quick and thread-safe. A
@@ -697,7 +697,7 @@ class MAS(BasePredictor):
         )
 
     def v2_kwargs(self) -> dict[str, Any]:
-        """Return the keyword arguments that rebuild this system's version 2 fields.
+        """Return the keyword arguments that rebuild this system's typed fields.
 
         :meth:`copy` and every optimizer that constructs a ``MAS(...)`` from an
         existing one pass ``**mas.v2_kwargs()``, so a field added here reaches
@@ -723,7 +723,7 @@ class MAS(BasePredictor):
         """Return the plain-data spec for this MAS: prompts, topology and model bindings by name.
 
         The LLM objects, tools and budget are runtime state, not spec. A
-        version 2 spec is canonical: sections in :data:`~xmas.spec.V2_KEYS`
+        typed spec is canonical: sections in :data:`~xmas.spec.V2_KEYS`
         order, empty or default sections left out, edges as
         :func:`~xmas.edges.dump_edges` writes them, prompts in a top-level
         ``prompts`` section, and a ``callables`` entry for every callable a node
@@ -826,8 +826,8 @@ class MAS(BasePredictor):
     ) -> MAS:
         """Rebuild a MAS from a spec.
 
-        A spec with ``version: 2`` is read as version 2; any other goes through
-        :func:`~xmas.spec.validate_spec` as version 1.
+        A spec with ``version: 2`` is read as a typed spec; any other goes through
+        :func:`~xmas.spec.validate_spec` as a plain spec.
 
         ``llm``, ``llms`` and ``tools`` resolve the spec's model bindings, the
         agents' tool names and the script nodes' callables.
@@ -856,7 +856,7 @@ class MAS(BasePredictor):
         llms: dict[str, BaseLLM] | None,
         tools: Sequence[ToolSource | Tool],
     ) -> MAS:
-        """Rebuild a version 2 MAS and check its ``callables`` against those supplied."""
+        """Rebuild a typed MAS and check its ``callables`` against those supplied."""
         spec: dict[str, Any] = dict(validate_spec_v2(data))
         prompts = spec.get("prompts", {})
         entries = [
@@ -939,12 +939,12 @@ class MAS(BasePredictor):
         """Write the spec to a YAML file.
 
         Raises:
-            ValueError: For a version 2 system, which :meth:`save` writes as a
+            ValueError: For a typed system, which :meth:`save` writes as a
                 ``.mas`` bundle; :meth:`to_dict` gives its spec.
         """
         if self.version == VERSION_2:
             raise ValueError(
-                "A version 2 system is not saved as one YAML file: it is saved as the .mas bundle "
+                "A typed system is not saved as one YAML file: it is saved as the .mas bundle "
                 "(name.mas/): save(path) writes it; to_dict() gives its spec."
             )
         Path(path).write_text(
@@ -967,7 +967,7 @@ class MAS(BasePredictor):
     def save(self, path: str | os.PathLike[str], *, zipped: bool = False) -> Path:
         """Save the system as a ``.mas`` bundle, a folder or (``zipped``) one zip file, and return its path.
 
-        A version 1 system is saved as a bundle too; :meth:`to_yaml` keeps its
+        A plain system is saved as a bundle too; :meth:`to_yaml` keeps its
         one file. Into an existing folder only the files whose parsed content
         changed are written, files the system no longer has are deleted, and
         ``examples/`` and ``optimize.yaml`` are never touched; the lock is
@@ -1116,7 +1116,7 @@ class MAS(BasePredictor):
         edge with its condition, the implicit wiring marked ``"implicit":
         True``; ``"merge"`` or ``"join"`` for each node with several incoming
         edges; and an ``id``, the SHA-256 of the canonical JSON of the rest.
-        Prompts are not part of it, so editing one keeps the id. A version 1
+        Prompts are not part of it, so editing one keeps the id. A plain
         system's ``<continue>`` back edges are ``"loop"`` edges.
 
         A chain node gains its ``"for each"``, an agent reading a value under
@@ -1208,7 +1208,7 @@ class MAS(BasePredictor):
         return settings
 
     def describe_edge(self, pair: tuple[str, str], edge: Edge | None, *, loop: bool) -> dict[str, Any]:
-        """Return one edge of :meth:`describe`: ``edge`` when declared, ``loop`` for a version 1 back edge."""
+        """Return one edge of :meth:`describe`: ``edge`` when declared, ``loop`` for a plain back edge."""
         source, target = pair
         item: dict[str, Any] = {"from": source, "to": target, "kind": EdgeKind.PLAIN.value}
         if loop:
@@ -1236,7 +1236,7 @@ class MAS(BasePredictor):
         Two systems with the same structure differ only in prompts, so one can
         evaluate the other's prompt sets; an optimizer batches a population of
         prompt candidates through one predictor this way. Prompts travel in the
-        run state, so they are absent. A version 2 system adds lines for its
+        run state, so they are absent. A typed system adds lines for its
         script nodes, edges, answer types and forms, inputs, merges, outputs, read
         maps, chain forms with ``at once`` and ``key``, retries, human nodes
         (every setting but the question text) and subsystems (each with its inner
@@ -1301,7 +1301,7 @@ class MAS(BasePredictor):
 
 
 def agent_spec(agent: Agent, prompt: str | None) -> dict[str, Any]:
-    """Return one agent's version 2 entry, defaults left out; its prompt text goes to ``prompts``.
+    """Return one agent's typed entry, defaults left out; its prompt text goes to ``prompts``.
 
     ``prompt`` names a shared prompt; ``reads`` is a list unless a placeholder reads another name.
     """
@@ -1349,7 +1349,7 @@ def refuse_unrunnable(
     others: Sequence[ScriptNode | SubsystemNode | HumanNode],
     max_tool_rounds: int,
 ) -> None:
-    """Refuse a system without a node (an agent, in version 1), or a negative ``max_tool_rounds``."""
+    """Refuse a system without a node (an agent, in a plain system), or a negative ``max_tool_rounds``."""
     if not agents and (version == 1 or not others):
         raise ValueError(
             "A MAS needs at least one node." if version == VERSION_2 else "A MAS needs at least one agent."

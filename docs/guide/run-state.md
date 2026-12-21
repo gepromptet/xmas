@@ -29,7 +29,7 @@ the item and a status. It runs on the run's threads, so keep it quick.
 
 With `outputs=`, several branches may end the run, and the run ends once all of them
 have. Without it, `output` is the last terminal's write, as before. The trace of a
-version 2 run carries a `run_id`, and its `graph_id` is the system's `describe()["id"]`.
+typed run carries a `run_id`, and its `graph_id` is the system's `describe()["id"]`.
 
 Three more things a node can do. `MAS(..., retry={"count": {"outage": 1}})` runs a node
 again after an outage, a timeout or a rate limit. Its one record counts the `retries`

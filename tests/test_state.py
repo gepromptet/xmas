@@ -72,7 +72,7 @@ def test_run_state_checks_inputs_and_returns_outputs() -> None:
     assert failed.error is not None
     assert failed.outputs == {}
 
-    # version 1: text values, a preset beside the query; equal to run(query) record for record
+    # a plain system: text values, a preset beside the query; equal to run(query) record for record
     v1 = MAS([Agent("a", "Answer {query} {style}", "answer", ["query", "style"])], llm=MockLLM())
     plain = v1.run_state({"query": "cats"})
     assert plain.records == v1.run("cats").records

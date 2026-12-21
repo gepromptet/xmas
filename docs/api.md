@@ -131,7 +131,7 @@ call's. A subclass that overrides a hook of promptolution's path keeps that
 path, and `full_response=False` keeps it for any model. `APILLM(price=TokenPrice(...))` prices the tokens of a call
 whose response reports no cost; without a price, that cost stays unknown
 (`None`), never `0`. `APILLM(accepts=("text", "image"), produces=("text",))`
-states what the model takes and gives (see Version 2: assets); a
+states what the model takes and gives (see Assets); a
 prompt with a picture or a sound goes out as content parts, and a prompt
 without one keeps its exact request bytes.
 
@@ -210,11 +210,11 @@ when it has one. Every requested call runs, since a tool call need not be idempo
         - assistant_span
         - mask_logprobs
 
-## Version 2: script nodes, typed values, answer forms
+## script nodes, typed values, answer forms
 
-A system is version 2 when it uses anything below (or `MAS(..., version=2)`);
-a system that uses none of it is version 1, with its own spec format. What a
-version 2 system can do:
+A system is typed when it uses anything below (or `MAS(..., version=2)`);
+a system that uses none of it is plain, with its own spec format. What a
+typed system can do:
 
 - **Script nodes.** `MAS(..., script_nodes=[ScriptNode("count", uses="count_words")])` runs a
   callable from `tools=` as a node, with no model call. The same callable can
@@ -228,7 +228,7 @@ version 2 system can do:
   json value or a list reaches a prompt as one line of JSON, and a list may be
   read where json is declared (`fits`). `check_value` checks every item of a
   list; an item may be `null`. Images, audio, documents, tables and files are
-  values too, passed by reference (see Version 2: assets).
+  values too, passed by reference (see Assets).
 - **Answer forms.** `Agent(..., output_type="json", schema={...})` makes the
   agent answer in JSON. Its prompt ends with format lines no optimizer can
   drop; an answer that does not fit gets exactly one retry, then the run fails
@@ -248,7 +248,7 @@ The answer-form dialect, one entry per field:
 `int`, `number`, `json`, `object` or `list of <type>`, and `fields` describes
 an object or a list's objects.
 
-A version 2 spec (`version: 2`) has the keys `inputs`, `outputs`, `agents`
+A typed spec (`version: 2`) has the keys `inputs`, `outputs`, `agents`
 (`model`, `prompt`, `for each`, `reads`, `writes: {name: type}`, `tools`,
 `schema`, `retry`), `script_nodes` (`uses`, `for each`, `reads`, `writes`, `retry`),
 `subsystem_nodes` (`for each`, `reads`, `writes`, `system`), `edges` (a string is a
@@ -261,7 +261,7 @@ Models
 appear by name only and keys never appear: endpoints and keys come from
 configuration, never from the spec.
 
-Refused, with a message saying so: `to_yaml` on a version 2 system (`save(path)`
+Refused, with a message saying so: `to_yaml` on a typed system (`save(path)`
 writes it as a `.mas` bundle; `to_dict()` gives its spec), and `run(query)` on a
 system whose inputs are not exactly `{query: text}` (`run_state(values)` runs it).
 
@@ -311,7 +311,7 @@ system whose inputs are not exactly `{query: text}` (`run_state(values)` runs it
       members:
         - Join
 
-## Version 2: operators, subsystems, health
+## operators, subsystems, health
 
 Edges decide where a run goes next. In a spec, a chain `a -> b` is plain (always
 taken); a one-key mapping gives the operator:
@@ -338,7 +338,7 @@ literals, `== != < <= > >= in`, `and or not`, `exists(path)`, `len(x)`,
 check refuses an unknown name before a run.
 
 A **subsystem** (`SubsystemNode(name, system, reads, writes)`, spec `subsystem_nodes:`) runs a whole
-version 2 system as one node: `reads` maps its inputs from outer values,
+typed system as one node: `reads` maps its inputs from outer values,
 `writes` its values back out. It spends from the outer budget, and its record
 holds the inner trace (`Trace.walk()` yields every record with its subsystem path).
 
@@ -377,7 +377,7 @@ models only: endpoints and keys come from configuration.
         - Flag
         - summarize
 
-## Version 2: for each, run_state, events
+## for each, run_state, events
 
 A **`for each` chain** runs some nodes once per item of a list:
 `MAS(..., each={"writer": ForEach("page", "plan.slides", at_once=4, key="id"),
@@ -403,13 +403,13 @@ calls in flight across branches, subsystems and items. Each graph run has a pool
 to `xmas.runtime.BRANCH_THREADS` (64) threads, whatever the host's cores, so the
 branches and `at once` items of a run truly run together on a small machine too.
 
-**`MAS.run_state(values, on_event=None)`** runs a version 2 system on all of
-its inputs by name (a version 1 system on text values, `query` among them). A
+**`MAS.run_state(values, on_event=None)`** runs a typed system on all of
+its inputs by name (a plain system on text values, `query` among them). A
 missing, extra or mistyped input raises one `ValueError` listing them all,
 before any call. `MAS(..., outputs={"deck": "json", "notes": "text"})` names
 the values the trace returns in `Trace.outputs` (`None` for one nothing wrote);
 `Trace.output` renders the first. With outputs, several terminals may end the
-run, joined at the end. The trace of a version 2 run carries `run_id` and
+run, joined at the end. The trace of a typed run carries `run_id` and
 `graph_id` (`describe()["id"]`). `on_event` receives an `Event` for each
 visit's `start` and `end` and each item's `item_start` and `item_end`, on the
 run's threads; a listener that raises is warned about once and dropped.
@@ -438,7 +438,7 @@ one prompt, through the first agent that shares it, unless one of them is frozen
         - collapse
         - ITEM_BUDGET_KEYS
 
-## Version 2: assets
+## assets
 
 A value of type `image`, `audio`, `document`, `table` or `file`, or a list of
 them, is a `Ref`: a location, a media type, a size and a sha256. State,
@@ -488,7 +488,7 @@ problems:
 - `Agent 'reader' uses tool 'document_text', which reads document 'source'; a
   model passes no media to a tool, so run it as a script node.` A model would make up
   the ref, and the tool would read whatever file it names; this holds in
-  version 1 too.
+  plain systems too.
 
 **Parts.** An agent that reads an image or audio renders its prompt with
 `render_parts`: the text as `safe_format` gives it, with each ref in its
@@ -549,11 +549,11 @@ with a message that asks for a step of your own.
         - document_text
         - table_rows
 
-## Version 2: people, Stop, first of
+## people, Stop, first of
 
 A **human node** asks a person: `HumanNode(name, form, reads, writes, question=...,
 options=, labels=, pair=, edits=, timeout_s=, default=)` with one of the four
-`FORMS`, passed as `MAS(..., human_nodes=[...])`. A human makes the system version 2.
+`FORMS`, passed as `MAS(..., human_nodes=[...])`. A human makes the system typed.
 Its question and labels are templates over its reads, paths included. It compiles
 to its asking node and a deferred `<name>.wait` node, so a question waits only
 once every other branch has ended or paused; the edges out of a human leave from
@@ -592,7 +592,7 @@ runs with a question past its deadline for a host's timer, and
 `XMAS_TYPES` are read back from a checkpoint.
 
 The store is also the **run log**. Every `run`, `run_batch`, `run_state`,
-`resume` and `predict`, version 1 included, writes through it as it goes
+`resume` and `predict`, plain systems included, writes through it as it goes
 (`RunLog`, on the run's meter): its row in `xmas_runs` when it starts (`begin`:
 run id, `describe()` id, `running`, start time) and when it ends or pauses
 (status, totals, end time, query, output, error, the records' order); one row
@@ -912,7 +912,7 @@ that an attributor splits back into per-agent credit.
 The other half of the decomposition: the graph is the component, and the same
 loop improves it. Operators work on the agent-level edge set, with the sentinel
 wiring left to `build_graph`, so a candidate is legal exactly when a `MAS` can be
-built from it. On a version 2 system they move only what `Fixed` leaves free,
+built from it. On a typed system they move only what `Fixed` leaves free,
 and the system's own check decides which candidates are returned.
 
 ::: xmas.optimization.evolution.EvolutionaryTopologyOptimizer

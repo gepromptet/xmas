@@ -792,7 +792,7 @@ def test_a_default_model_sends_and_records_what_it_sent_before(monkeypatch: pyte
     _, meta = llm.generate_with_meta("q", DEFAULT_SYSTEM)
     assert (meta.system_prompt, log.records[1].params) == (None, {"max_tokens": 4096})
 
-    # a version 1 trace of a default system gains no logprobs or system_prompt key; response_id, like served_model,
+    # a plain trace of a default system gains no logprobs or system_prompt key; response_id, like served_model,
     # is there because the provider sent one
     llm, _ = recording_llm(monkeypatch, [answer("4")])
     trace = MAS([Agent("solver", "Solve {query}", output="answer")], llm=llm).run("q")

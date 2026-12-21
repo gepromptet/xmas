@@ -127,7 +127,7 @@ class APILLM(promptolution.APILLM):
             ``DEFAULT_SYS_PROMPT``.
     """
 
-    def __init__(  # noqa: PLR0913, PLR0917  the public constructor, kept for version 1 callers
+    def __init__(  # noqa: PLR0913, PLR0917  the public constructor, kept for existing callers
         self,
         model: str | None = None,
         base_url: str | None = None,

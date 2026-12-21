@@ -1,4 +1,4 @@
-"""Version 2 in the engine: typed values, script nodes, one callable registry, answer forms with one retry.
+"""Typed in the engine: typed values, script nodes, one callable registry, answer forms with one retry.
 
 No network: the models are scripted doubles.
 """

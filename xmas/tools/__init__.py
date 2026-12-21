@@ -110,7 +110,7 @@ class Tool:
     writes: dict[str, ValueType]
     params: dict[str, Any]
 
-    def __init__(  # noqa: PLR0913, PLR0917  the public constructor, kept for version 1 callers
+    def __init__(  # noqa: PLR0913, PLR0917  the public constructor, kept for existing callers
         self,
         name: str,
         description: str,
@@ -475,7 +475,7 @@ def turn_usage(
     )
 
 
-def run_tool_loop(  # noqa: PLR0913, PLR0917  the public signature, kept for version 1 callers
+def run_tool_loop(  # noqa: PLR0913, PLR0917  the public signature, kept for existing callers
     llm: Any,
     rendered: str | Sequence[Part],
     tools: ToolIndex,

@@ -1,4 +1,4 @@
-"""Edges of spec version 2: the chain strings and one-key mappings a spec writes.
+"""Edges of a typed spec: the chain strings and one-key mappings a spec writes.
 
 A spec lists its edges as items of two forms::
 

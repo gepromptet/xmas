@@ -456,7 +456,7 @@ def test_version_1_and_the_one_agent_case(tmp_path: Path) -> None:
     assert by_name.run("q").output == made.run("q").output
 
     (path / "prompts/solver.md").write_text("---\nschema: {a: {type: text}}\n---\nSolve {query}\n", encoding="utf-8")
-    with pytest.raises(ValueError, match=r"a version 1 agent has no answer form"):
+    with pytest.raises(ValueError, match=r"a plain agent has no answer form"):
         MAS.load(path, llm=solver_llm(), config=NO_CATALOGUE)
 
 

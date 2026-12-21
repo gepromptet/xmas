@@ -11,7 +11,7 @@ graph is. Several agents may be fed from ``START``, as a fan-in-to-consensus
 shape needs; a second agent reaching ``END`` makes the output ambiguous, so the
 single-terminal rule is enforced.
 
-A version 2 system adds what no operator may touch (:class:`Fixed`): frozen
+A typed system adds what no operator may touch (:class:`Fixed`): frozen
 nodes and the endpoints of conditional edges keep every edge around them, script nodes
 and subsystems are never removed, and the system keeps the nodes it ends in. The
 operators then move plain edges between free nodes only, and whether a
@@ -107,9 +107,9 @@ class TopologyBudget:
 
 @dataclass(frozen=True)
 class Fixed:
-    """What a mutation of a version 2 system leaves where it is.
+    """What a mutation of a typed system leaves where it is.
 
-    Passing one (rather than ``None``) also switches on version 2's validity
+    Passing one (rather than ``None``) also switches on a typed system's validity
     rules: the candidate keeps the parent's ends, the cycles a ``while`` edge
     closes are not counted, and runnability is left to the system's own check.
 
@@ -203,13 +203,13 @@ def is_buildable(names: list[str], edges: Edges, entry: str | None = None) -> bo
 
 
 def within_budget(names: list[str], edges: Edges, budget: TopologyBudget, fixed: Fixed | None = None) -> bool:
-    """Check a candidate against the budget's numeric bounds only; ``fixed`` is a version 2 parent's."""
+    """Check a candidate against the budget's numeric bounds only; ``fixed`` is a typed parent's."""
     if not budget.min_agents <= len(names) <= budget.max_agents:
         return False
     if not budget.floor(len(names)) <= len(edges) <= budget.max_edges:
         return False
     if fixed is not None:
-        # Version 2 may end in several alternatives (switch branches that join
+        # A typed system may end in several alternatives (switch branches that join
         # at the end), so the rule is "the parent's ends", and no fixed or code
         # node may have gone missing. A loop closed by a `while` edge is the
         # parent's, not the search's, so only plain cycles count.
@@ -230,7 +230,7 @@ def is_valid(
     """Check a candidate against both the budget and the core's runnability rules.
 
     The single predicate the sampler, the operators and the search loop all use,
-    so that "legal topology" means one thing across the package. A version 2
+    so that "legal topology" means one thing across the package. A typed
     candidate (``fixed`` given) is checked against the budget here and by
     :func:`~xmas.check.check_system` when it is built, which knows its
     conditional edges, joins and reads.
@@ -284,7 +284,7 @@ def add_agent(
     between the two and fail an acyclic budget. With no other agent available
     the new one has no predecessor, and becomes the entry.
 
-    A version 2 system keeps its ends, so there the new agent goes beside a
+    A typed system keeps its ends, so there the new agent goes beside a
     movable edge ``a -> b`` instead, as ``a -> new -> b``: it reads what ``a``
     writes, ``b`` gains it as an input, and no terminal or cycle appears.
     """
@@ -346,7 +346,7 @@ def next_name(names: list[str]) -> str:
 # ------------------------------------------------------------------ mutation
 
 
-def mutate(  # noqa: PLR0913, PLR0917  the public operator signature, kept for version 1 callers
+def mutate(  # noqa: PLR0913, PLR0917  the public operator signature, kept for existing callers
     names: list[str],
     edges: Edges,
     budget: TopologyBudget,
@@ -416,7 +416,7 @@ falls back.
 """
 
 
-def crossover(  # noqa: PLR0913, PLR0917  the public operator signature, kept for version 1 callers
+def crossover(  # noqa: PLR0913, PLR0917  the public operator signature, kept for existing callers
     first: tuple[list[str], Edges],
     second: tuple[list[str], Edges],
     budget: TopologyBudget,
@@ -426,7 +426,7 @@ def crossover(  # noqa: PLR0913, PLR0917  the public operator signature, kept fo
 ) -> tuple[list[str], Edges]:
     """Recombine two topologies into one that inherits from both.
 
-    A version 2 child keeps the first parent's fixed edges and inherits only
+    A typed child keeps the first parent's fixed edges and inherits only
     movable ones. It is not repaired, because the repair reshapes the graph
     around one terminal; an attempt outside the rules is retried instead.
     With no legal attempt, the child is the first parent.

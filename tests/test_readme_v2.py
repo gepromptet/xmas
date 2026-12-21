@@ -1,4 +1,4 @@
-"""The README's version 2 blocks, executed as written.
+"""The README's worked blocks, executed as written.
 
 Each test mirrors one code block of the README line for line, with a scripted
 ``MockLLM`` in place of ``APILLM``, and checks the prints the README shows. If a

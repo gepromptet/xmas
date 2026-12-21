@@ -385,7 +385,7 @@ def check_the_logged_calls(store: Store, trace: Trace) -> None:
 
 
 def check_every_entry_point_writes_through(store: Store) -> None:
-    """Version 1 and a batch, a failure, a subsystem: every entry point writes its run to ``store``."""
+    """Plain and a batch, a failure, a subsystem: every entry point writes its run to ``store``."""
     v1 = MAS([Agent("a", "Answer {query}", "answer")], llm=MockLLM())
     batch = v1.run_batch(["x", "y"])
     v1.predict("Say {query}", ["z"])
