@@ -114,7 +114,7 @@ fixed field. The script node makes no model call. `llm` is the quickstart's mode
 
 ```python
 from xmas import MAS, Agent, ScriptNode
-from xmas.tools import tool
+from xmas import tool
 
 
 @tool

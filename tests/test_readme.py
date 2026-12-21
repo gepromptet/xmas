@@ -17,9 +17,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from xmas import MAS, Agent, ScriptNode
+from xmas import MAS, Agent, ScriptNode, tool
 from xmas.bundles.bundle import read
-from xmas.harnesses.tools import tool
 
 from .conftest import MockLLM
 from .test_docs_guide import DRAFT, GUIDE, QUERY, configured_endpoint, quickstart_agents, scripted
