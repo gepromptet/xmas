@@ -29,13 +29,13 @@ from typing import TYPE_CHECKING, Any
 
 from xmas.bundles.bundle import LOCK, LockDiff, check_lock, code_hashes, files_of, owned, read, same, systems
 from xmas.bundles.examples import FOLDER, UNSET, Check, Example, ExampleFile, parse_examples, run_checks, written
-from xmas.bundles.spec import VERSION_2
 from xmas.config import Catalogue, Config, read_catalogue, resolve_names
 from xmas.harnesses.agent_calls import render_prompt
 from xmas.harnesses.budget import Budget
 from xmas.harnesses.run import run_node
 from xmas.media import Ref
 from xmas.topologies.check import check_system, node_owner, node_types
+from xmas.topologies.graph import TYPED_VERSION
 from xmas.topologies.nodes.forms import compile_form
 from xmas.topologies.nodes.human import HumanNode
 from xmas.values import JSON, TEXT, ValueType, asset_kind, check_value, parse_type
@@ -360,7 +360,7 @@ def level1(
     """Check the system, read the examples, render every prompt and look up every model name; no model call."""
     problems: list[str] = []
     for _, system in systems(mas):
-        if system.version == VERSION_2:
+        if system.version == TYPED_VERSION:
             try:
                 check_system(system)
             except ValueError as error:

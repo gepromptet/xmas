@@ -10,7 +10,6 @@ from promptolution.predictors.base_predictor import BasePredictor
 
 from xmas.bundles import bundle, examples, loading, serialize
 from xmas.bundles import verify as verification
-from xmas.bundles.spec import VERSION_2
 from xmas.config import Config, ModelEntry
 from xmas.errors import MissingModel
 from xmas.harnesses import run as runtime
@@ -24,6 +23,7 @@ from xmas.topologies.edges.edge import Edge, EdgeKind
 from xmas.topologies.graph import (
     END,
     SENTINELS,
+    TYPED_VERSION,
     agent_names,
     build_graph,
     forward_graph,
@@ -290,7 +290,7 @@ class MAS(BasePredictor):
             raise ValueError(f"Node names must be unique: {sorted({n for n in names if names.count(n) > 1})}.")
         self.agents = {agent.name: agent for agent in agents}
         self.script_nodes = {step.name: step for step in script_nodes}
-        self.subsystem_nodes = {box.name: box for box in subsystem_nodes}
+        self.subsystem_nodes = {subsystem.name: subsystem for subsystem in subsystem_nodes}
         self.human_nodes = {human.name: human for human in human_nodes}
 
     def infer_version(
@@ -302,7 +302,7 @@ class MAS(BasePredictor):
         state: Mapping[str, Mapping[str, str]] | None,
     ) -> int:
         """Return the version asked for, else 2 when a typed feature (``nodes`` among them) is used, else 1."""
-        uses_v2 = (
+        uses_typed = (
             bool(nodes or self.each or self.outputs or self.retry or self.prompt_names)
             or any(node.frozen for node in [*agents, *nodes])
             or bool(self.models)
@@ -311,10 +311,10 @@ class MAS(BasePredictor):
             or any(edge.kind is not EdgeKind.PLAIN for edge in self.edges)
             or any(agent.output_type != "text" or agent.renamed for agent in agents)
         )
-        inferred = version if version is not None else 2 if uses_v2 else 1
+        inferred = version if version is not None else 2 if uses_typed else 1
         if inferred not in (1, 2):
             raise ValueError(f"version must be 1 or 2, not {inferred!r}.")
-        if inferred == 1 and uses_v2:
+        if inferred == 1 and uses_typed:
             raise ValueError(
                 "Script nodes, subsystems, human nodes, inputs, outputs, state, frozen nodes, models, for each, retry, "
                 "shared prompts, read maps, conditional edges and typed writes need a typed system."
@@ -692,11 +692,11 @@ class MAS(BasePredictor):
         existing one pass ``**mas._typed_kwargs()``, so a field added here reaches
         all of them.
         """
-        v2 = self.version == VERSION_2
+        is_typed = self.version == TYPED_VERSION
         return {
             "script_nodes": tuple(self.script_nodes.values()),
-            "inputs": dict(self.inputs) if v2 else None,
-            "state": {value: {"merge": rule} for value, rule in self.merges.items()} if v2 else None,
+            "inputs": dict(self.inputs) if is_typed else None,
+            "state": {value: {"merge": rule} for value, rule in self.merges.items()} if is_typed else None,
             "version": self.version,
             "subsystem_nodes": tuple(self.subsystem_nodes.values()),
             "health": self.health,
@@ -712,7 +712,7 @@ class MAS(BasePredictor):
         """Return the plain-data spec for this MAS: prompts, topology and model bindings by name.
 
         The LLM objects, tools and budget are runtime state, not spec. A
-        typed spec is canonical: sections in :data:`~xmas.bundles.spec.V2_KEYS`
+        typed spec is canonical: sections in :data:`~xmas.bundles.spec.TYPED_KEYS`
         order, empty or default sections left out, edges as
         :func:`~xmas.topologies.edges.edge.dump_edges` writes them, prompts in a top-level
         ``prompts`` section, and a ``callables`` entry for every callable a node
@@ -1002,7 +1002,7 @@ def refuse_unrunnable(
     """Refuse a system without a node (an agent, in a plain system), or a negative ``max_tool_rounds``."""
     if not agents and (version == 1 or not others):
         raise ValueError(
-            "A MAS needs at least one node." if version == VERSION_2 else "A MAS needs at least one agent."
+            "A MAS needs at least one node." if version == TYPED_VERSION else "A MAS needs at least one agent."
         )
     if max_tool_rounds < 0:
         raise ValueError("max_tool_rounds must be >= 0.")

@@ -976,4 +976,4 @@ that uses it.
     options:
       members:
         - validate_spec
-        - validate_spec_v2
+        - validate_typed_spec

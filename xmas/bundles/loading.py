@@ -9,9 +9,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from xmas.bundles import bundle
-from xmas.bundles.spec import VERSION_2, validate_spec, validate_spec_v2
+from xmas.bundles.spec import validate_spec, validate_typed_spec
 from xmas.config import Config, ModelEntry, build_llms, resolve_names, tool_sources
 from xmas.harnesses.tools import Tool, index_tools, tool
+from xmas.topologies.graph import TYPED_VERSION
 
 if TYPE_CHECKING:  # pragma: no cover
     import os
@@ -63,7 +64,7 @@ def load(  # noqa: PLR0913  the public signature: one keyword per loading option
 
     systems = list(spec_systems(spec))
     for system in systems:  # the shape first, so a malformed entry is named before any import
-        (validate_spec_v2 if system.get("version") == VERSION_2 else validate_spec)(dict(system))
+        (validate_typed_spec if system.get("version") == TYPED_VERSION else validate_spec)(dict(system))
     if overlay:
         apply_overlay(spec, overlay)
     sources = [*tools, *callable_sources(systems, tools, configured, trust=trust)]
@@ -104,9 +105,9 @@ def resolve_models(mas: MAS, config: Config) -> None:
 def spec_systems(spec: Mapping[str, Any]) -> Iterator[Mapping[str, Any]]:
     """Yield a spec and each subsystem's inner spec, at every depth."""
     yield spec
-    for box in spec.get("subsystem_nodes") or []:
-        if isinstance(box, dict) and isinstance(box.get("system"), dict):
-            yield from spec_systems(box["system"])
+    for subsystem in spec.get("subsystem_nodes") or []:
+        if isinstance(subsystem, dict) and isinstance(subsystem.get("system"), dict):
+            yield from spec_systems(subsystem["system"])
 
 
 def apply_overlay(spec: Mapping[str, Any], overlay: Mapping[str, str]) -> None:
@@ -139,8 +140,8 @@ def declared_models(systems: Sequence[Mapping[str, Any]]) -> dict[str, Capabilit
 def built_systems(mas: MAS) -> Iterator[MAS]:
     """Yield a system and each subsystem's system, at every depth."""
     yield mas
-    for box in mas.subsystem_nodes.values():
-        yield from built_systems(box.system)
+    for subsystem in mas.subsystem_nodes.values():
+        yield from built_systems(subsystem.system)
 
 
 def callable_sources(

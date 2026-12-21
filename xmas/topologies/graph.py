@@ -21,6 +21,7 @@ __all__ = [
     "END",
     "SENTINELS",
     "START",
+    "TYPED_VERSION",
     "agent_names",
     "ancestors",
     "back_edges",
@@ -244,3 +245,7 @@ def terminal_agent(graph: nx.DiGraph[str]) -> str:
             "Add a final agent that consumes them."
         )
     return terminals[0]
+
+
+TYPED_VERSION = 2
+"""The ``version`` value of a typed spec."""

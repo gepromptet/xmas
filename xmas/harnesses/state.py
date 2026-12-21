@@ -215,7 +215,7 @@ def current_asking() -> Asking:
 
 def pauses(mas: MAS) -> bool:
     """Return whether a system can pause: it, or a chain or subsystem in it at any depth, holds a human node."""
-    inner = [box.system for box in mas.subsystem_nodes.values()] + [
+    inner = [subsystem.system for subsystem in mas.subsystem_nodes.values()] + [
         chain.system for chain in system_chains(mas).values()
     ]
     return bool(mas.human_nodes) or any(pauses(system) for system in inner)

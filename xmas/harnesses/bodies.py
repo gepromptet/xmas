@@ -104,7 +104,7 @@ def raw(outputs: dict[str, str], writes: dict[str, Any]) -> str:
     return next(iter(outputs.values())) if len(outputs) == 1 else render_value(plain(writes), JSON)
 
 
-def subsystem_body(box: SubsystemNode, types: Mapping[str, ValueType], *, resumes: bool = False) -> NodeBody:
+def subsystem_body(subsystem: SubsystemNode, types: Mapping[str, ValueType], *, resumes: bool = False) -> NodeBody:
     """Build what a subsystem does in one visit: run its inner system from the mapped values.
 
     The inner system runs on the outer run's meter, which adopts it, so its
@@ -118,7 +118,7 @@ def subsystem_body(box: SubsystemNode, types: Mapping[str, ValueType], *, resume
     subsystem's wait node (``resumes``) resumes the thread once its questions are
     answered and finishes the visit.
     """
-    inner: MAS = box.system
+    inner: MAS = subsystem.system
     pausing = pauses(inner)
 
     def body(state: MASState, visit: VisitMeter) -> tuple[AgentRecord, dict[str, Any]]:
@@ -126,8 +126,8 @@ def subsystem_body(box: SubsystemNode, types: Mapping[str, ValueType], *, resume
         run.check_boundary()
         run.adopt(inner)
         values = state["values"]
-        given = {inside: values[outside] for inside, outside in box.reads.items() if outside in values}
-        marker = cast("AskState", state)["asks"][box.name] if resumes else None
+        given = {inside: values[outside] for inside, outside in subsystem.reads.items() if outside in values}
+        marker = cast("AskState", state)["asks"][subsystem.name] if resumes else None
         query = marker["query"] if marker is not None else render_value(plain(given), JSON)
         kept = len(run.records_of(inner))
         item = current_item()
@@ -139,8 +139,14 @@ def subsystem_body(box: SubsystemNode, types: Mapping[str, ValueType], *, resume
                     interrupt({"questions": open_questions(result)})
                     result = alone(inner, run, here, item)
             elif pausing:
-                asking, number = current_asking(), 1 + sum(record.agent == box.name for record in state["records"])
-                thread, scope = f"{asking.thread}/{box.name}/{number}", f"{asking.scope}/{box.name}/{number}"
+                asking, number = (
+                    current_asking(),
+                    1 + sum(record.agent == subsystem.name for record in state["records"]),
+                )
+                thread, scope = (
+                    f"{asking.thread}/{subsystem.name}/{number}",
+                    f"{asking.scope}/{subsystem.name}/{number}",
+                )
                 here = dataclasses.replace(asking, thread=thread, scope=scope)
                 result = alone(inner, run, here, item, initial_state(given, inner.prompts()))
                 if "__interrupt__" in result:
@@ -154,19 +160,19 @@ def subsystem_body(box: SubsystemNode, types: Mapping[str, ValueType], *, resume
             visit.inner = failed_trace(inner, query, error, run, records_since(run, inner, kept, item))
             raise
         trace, produced = trace_from_state(inner, query, result, run), result["values"]
-        writes = {outside: produced.get(inside) for inside, outside in box.writes.items()}
+        writes = {outside: produced.get(inside) for inside, outside in subsystem.writes.items()}
         outputs = {
             outside: render_value(writes[outside], types[outside], present=inside in produced)
-            for inside, outside in box.writes.items()
+            for inside, outside in subsystem.writes.items()
         }
         record = AgentRecord(
-            agent=box.name,
+            agent=subsystem.name,
             step=-1,
             prompt="",
             rendered_prompt="",
             inputs={
                 outside: render_value(values.get(outside), types[outside], present=outside in values)
-                for outside in box.reads.values()
+                for outside in subsystem.reads.values()
             },
             outputs=outputs,
             usage=trace.usage,

@@ -51,7 +51,6 @@ from langchain_core.runnables.config import get_executor_for_config
 from langgraph.graph import StateGraph
 from langgraph.types import Command
 
-from xmas.bundles.spec import VERSION_2
 from xmas.errors import (
     RunStatus,
     Stopped,
@@ -60,7 +59,7 @@ from xmas.harnesses.budget import RUNNING, RunMeter
 from xmas.harnesses.records.store import RunLog, Store
 from xmas.topologies.check import script_maps
 from xmas.topologies.edges.edge import EdgeKind
-from xmas.topologies.graph import END, START, join_nodes
+from xmas.topologies.graph import END, START, TYPED_VERSION, join_nodes
 from xmas.topologies.nodes.human import HumanNode, Pause, Question, answer_value
 from xmas.values import JSON, check_value, coerce_asset, plain, render_value
 
@@ -88,7 +87,7 @@ from xmas.harnesses.state import (
     run_config,
 )
 from xmas.harnesses.visit import Decision, NodeRole, wrap
-from xmas.harnesses.wiring import out_edges, wire_v1, wire_v2
+from xmas.harnesses.wiring import out_edges, wire_plain, wire_typed
 from xmas.topologies.check import node_owner, node_types, system_chains
 
 __all__ = [
@@ -126,7 +125,7 @@ def compile_mas(mas: MAS) -> Any:
     chains = system_chains(mas)
     members = {name for chain in chains.values() for name in chain.nodes}
     human_nodes = {name: human for name, human in mas.human_nodes.items() if name not in members}
-    holding = [name for name, box in mas.subsystem_nodes.items() if name not in members and pauses(box.system)]
+    holding = [name for name, node in mas.subsystem_nodes.items() if name not in members and pauses(node.system)]
     if human_nodes or holding:
         schema: type[MASState] = ChainAskState if chains else AskState
     else:
@@ -136,7 +135,7 @@ def compile_mas(mas: MAS) -> Any:
     nodes: dict[str, Agent | ScriptNode | SubsystemNode] = {**mas.agents, **mas.script_nodes, **mas.subsystem_nodes}
     bodies = {name: node_body(mas, node, types) for name, node in nodes.items() if name not in members}
 
-    out = out_edges(mas) if mas.version == VERSION_2 else {}
+    out = out_edges(mas) if mas.version == TYPED_VERSION else {}
     races = mas.info.races if mas.info is not None else {}
     racing = {name: (source, len(names)) for source, names in races.items() for name in names}
     decisions = {  # a contestant decides too: only the winner goes on
@@ -144,8 +143,8 @@ def compile_mas(mas: MAS) -> Any:
         for source, edges in out.items()
         if source in racing or any(e.kind not in (EdgeKind.PLAIN, EdgeKind.FIRST) for e in edges)
     }
-    deferred = join_nodes(mas.graph) if mas.version != VERSION_2 else set()
-    writes_error = mas.version == VERSION_2 and reads(mas, "error")
+    deferred = join_nodes(mas.graph) if mas.version != TYPED_VERSION else set()
+    writes_error = mas.version == TYPED_VERSION and reads(mas, "error")
     for name, body in bodies.items():
         role = NodeRole(decisions.get(name), writes_error=writes_error, race=racing.get(name))
         node = wrap(mas, name, body, role)
@@ -164,10 +163,10 @@ def compile_mas(mas: MAS) -> Any:
     waits = {name: f"{name}.wait" for name in [*human_nodes, *holding]}
     for name, wait_node in waits.items():
         builder.add_edge(name, wait_node)
-    if mas.version == VERSION_2:
-        wire_v2(builder, mas, out, set(decisions), waits)
+    if mas.version == TYPED_VERSION:
+        wire_typed(builder, mas, out, set(decisions), waits)
     else:
-        wire_v1(builder, mas)
+        wire_plain(builder, mas)
     return builder.compile()
 
 
@@ -217,7 +216,7 @@ def run_state(
             holds a ``/`` (the threads of a run's items and subsystems) or the
             store holds a run with it.
     """
-    if mas.version == VERSION_2:
+    if mas.version == TYPED_VERSION:
         values = {
             name: coerce_asset(value, mas.inputs[name]) if name in mas.inputs else value
             for name, value in values.items()
@@ -419,7 +418,7 @@ def query_text(values: Mapping[str, Any]) -> str:
 
 def check_inputs(mas: MAS, values: Mapping[str, Any]) -> None:
     """Refuse values that are not the system's inputs, listing every problem."""
-    if mas.version != VERSION_2:
+    if mas.version != TYPED_VERSION:
         problems = [] if "query" in values else ["input 'query' is missing"]
         problems += [f"{name!r} is not text" for name, value in values.items() if not isinstance(value, str)]
     else:
@@ -458,8 +457,8 @@ def run_all(
         return []
     queries = [start if isinstance(start, str) else query_text(start) for start in starts]
     store = mas.runs()
-    system_id = mas.describe()["id"] if mas.version == VERSION_2 or store.path is not None else None
-    graph_id = system_id if mas.version == VERSION_2 else None
+    system_id = mas.describe()["id"] if mas.version == TYPED_VERSION or store.path is not None else None
+    graph_id = system_id if mas.version == TYPED_VERSION else None
     meters = [RunMeter(mas.budget, owner=mas, listener=on_event, graph_id=graph_id, run_id=run_id) for _ in starts]
     states = [initial_state(start, prompt_set) for start, prompt_set in zip(starts, prompts, strict=True)]
     graph, configs, durable = mas.compiled, [run_config(mas, meter) for meter in meters], {}

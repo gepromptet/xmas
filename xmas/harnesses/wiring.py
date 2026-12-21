@@ -28,8 +28,8 @@ __all__ = [
     "out_edges",
     "relay_arrival",
     "router",
-    "wire_v1",
-    "wire_v2",
+    "wire_plain",
+    "wire_typed",
 ]
 
 
@@ -127,7 +127,7 @@ def cycle_router(
     return route
 
 
-def wire_v1(builder: StateGraph[MASState, Any, MASState, MASState], mas: MAS) -> None:
+def wire_plain(builder: StateGraph[MASState, Any, MASState, MASState], mas: MAS) -> None:
     """Wire a plain graph: plain edges, and a :func:`cycle_router` for each agent that closes a cycle.
 
     A static edge set cannot express a loop: the edge back and the edge onward
@@ -147,7 +147,7 @@ def wire_v1(builder: StateGraph[MASState, Any, MASState, MASState], mas: MAS) ->
         builder.add_conditional_edges(source, router, back_targets + forward_targets + [END])
 
 
-def wire_v2(
+def wire_typed(
     builder: StateGraph[MASState, Any, MASState, MASState],
     mas: MAS,
     out: dict[str, list[Edge]],

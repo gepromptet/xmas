@@ -49,7 +49,7 @@ from xmas import (
 )
 from xmas.bundles.bundle import parse_prompt, read
 from xmas.bundles.examples import CHECK_KINDS, parse_examples
-from xmas.bundles.spec import validate_spec_v2
+from xmas.bundles.spec import validate_typed_spec
 from xmas.bundles.verify import BUDGET_USD, PER_EXAMPLE_USD, VerifyFailed, VerifyWarning
 from xmas.cli import main
 from xmas.config import PARAMS, Catalogue, Config, ModelEntry, build_llms, closest
@@ -1477,7 +1477,7 @@ def test_the_bundle_block_runs_as_written(endpoint: MockLLM, capsys: pytest.Capt
     located = yaml.safe_load(block("yaml", "count_words:\n  kind: python"))
     saved = yaml.safe_load(files["callables.yaml"])
     assert located["count_words"] == {**saved["count_words"], "import": "mytools.text:count_words"}
-    validate_spec_v2({**mas.to_dict(), "callables": {**saved, "web_search": located["web_search"]}})
+    validate_typed_spec({**mas.to_dict(), "callables": {**saved, "web_search": located["web_search"]}})
     assert not any(b"://" in data or b"key" in data for data in files.values())
 
     entry = ModelEntry.parse(yaml.safe_load(block("yaml", "models:\n  editor:"))["models"]["editor"], "editor")

@@ -171,9 +171,11 @@ def structure(mas: MAS) -> str:
         f"{canonical({k: v for k, v in human.to_dict().items() if k not in ('name', 'question', 'frozen')})}"
         for name, human in sorted(mas.human_nodes.items())
     ]
-    for box in sorted(mas.subsystem_nodes.values(), key=lambda b: b.name):
-        lines.append(f"subsystem {box.name} reads={canonical(box.reads)} writes={canonical(box.writes)}")
-        lines += [f"  {line}" for line in box.system.structure.splitlines()]
+    for subsystem in sorted(mas.subsystem_nodes.values(), key=lambda b: b.name):
+        lines.append(
+            f"subsystem {subsystem.name} reads={canonical(subsystem.reads)} writes={canonical(subsystem.writes)}"
+        )
+        lines += [f"  {line}" for line in subsystem.system.structure.splitlines()]
     return "\n".join(lines)
 
 

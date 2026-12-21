@@ -8,11 +8,11 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 
-from xmas.bundles.spec import VERSION_2, validate_spec, validate_spec_v2
+from xmas.bundles.spec import validate_spec, validate_typed_spec
 from xmas.harnesses.records.health import HealthSettings
 from xmas.topologies.edges.edge import dump_edges, parse_edges
 from xmas.topologies.edges.predicates import parse_predicate
-from xmas.topologies.graph import agent_names
+from xmas.topologies.graph import TYPED_VERSION, agent_names
 from xmas.topologies.nodes.agent import Agent
 from xmas.topologies.nodes.human import HumanNode
 from xmas.topologies.nodes.script import ScriptNode
@@ -47,7 +47,7 @@ def to_dict(mas: MAS) -> dict[str, Any]:
     """Return the plain-data spec for this MAS: prompts, topology and model bindings by name.
 
     The LLM objects, tools and budget are runtime state, not spec. A
-    typed spec is canonical: sections in :data:`~xmas.bundles.spec.V2_KEYS`
+    typed spec is canonical: sections in :data:`~xmas.bundles.spec.TYPED_KEYS`
     order, empty or default sections left out, edges as
     :func:`~xmas.topologies.edges.edge.dump_edges` writes them, prompts in a top-level
     ``prompts`` section, and a ``callables`` entry for every callable a node
@@ -65,7 +65,7 @@ def to_dict(mas: MAS) -> dict[str, Any]:
             spec_entry(mas, name, agent_spec(agent, mas.prompt_names.get(name))) for name, agent in mas.agents.items()
         ],
         "script_nodes": [spec_entry(mas, name, step.to_dict()) for name, step in mas.script_nodes.items()],
-        "subsystem_nodes": [spec_entry(mas, name, box.to_dict()) for name, box in mas.subsystem_nodes.items()],
+        "subsystem_nodes": [spec_entry(mas, name, node.to_dict()) for name, node in mas.subsystem_nodes.items()],
         "human_nodes": [spec_entry(mas, name, human.to_dict()) for name, human in mas.human_nodes.items()],
         "edges": dump_edges(mas.edges),
         "state": {value: {"merge": rule} for value, rule in mas.merges.items()},
@@ -160,7 +160,7 @@ def from_dict(
         ValueError: If the spec is malformed, binds to an unsupplied model,
             or its ``callables`` do not match those supplied.
     """
-    if data.get("version") == VERSION_2:
+    if data.get("version") == TYPED_VERSION:
         return from_typed(cls, data, llm=llm, llms=llms, tools=tools)
     spec = validate_spec(data)
     return cls(
@@ -181,7 +181,7 @@ def from_typed(
     tools: Sequence[ToolSource | Tool],
 ) -> MAS:
     """Rebuild a typed MAS and check its ``callables`` against those supplied."""
-    spec: dict[str, Any] = dict(validate_spec_v2(data))
+    spec: dict[str, Any] = dict(validate_typed_spec(data))
     prompts = spec.get("prompts", {})
     entries = [
         *spec.get("agents", []),
@@ -268,7 +268,7 @@ def to_yaml(mas: MAS, path: str | Path) -> None:
         ValueError: For a typed system, which :meth:`~xmas.mas.MAS.save` writes as a
             ``.mas`` bundle; :meth:`~xmas.mas.MAS.to_dict` gives its spec.
     """
-    if mas.version == VERSION_2:
+    if mas.version == TYPED_VERSION:
         raise ValueError(
             "A typed system is not saved as one YAML file: it is saved as the .mas bundle "
             "(name.mas/): save(path) writes it; to_dict() gives its spec."

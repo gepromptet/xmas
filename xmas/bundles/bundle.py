@@ -36,7 +36,8 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 
-from xmas.bundles.spec import V2_KEYS, VERSION_2
+from xmas.bundles.spec import TYPED_KEYS
+from xmas.topologies.graph import TYPED_VERSION
 from xmas.topologies.nodes.prompts import extract_placeholders
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -180,7 +181,7 @@ def files_of(mas: MAS) -> dict[str, bytes]:
 def bundle_files(spec: dict[str, Any], prefix: str) -> dict[str, bytes]:
     spec = copy.deepcopy(spec)
     files: dict[str, bytes] = {}
-    if spec.get("version") == VERSION_2:
+    if spec.get("version") == TYPED_VERSION:
         agents = spec.get("agents", [])
         for key, text in spec.pop("prompts", {}).items():
             sharers = [agent for agent in agents if agent.get("prompt", agent["name"]) == key]
@@ -190,10 +191,10 @@ def bundle_files(spec: dict[str, Any], prefix: str) -> dict[str, bytes]:
                 for agent in sharers:
                     del agent["schema"]
             files[f"{prefix}{PROMPTS}{file_name(key, 'Prompt')}.md"] = dump_prompt(text, schema).encode("utf-8")
-        for box in spec.get("subsystem_nodes", []):
-            path = f"{SUBSYSTEMS}{file_name(box['name'], 'SubsystemNode')}{SUFFIX}"
-            files.update(bundle_files(box["system"], f"{prefix}{path}/"))
-            box["system"] = path
+        for subsystem in spec.get("subsystem_nodes", []):
+            path = f"{SUBSYSTEMS}{file_name(subsystem['name'], 'SubsystemNode')}{SUFFIX}"
+            files.update(bundle_files(subsystem["system"], f"{prefix}{path}/"))
+            subsystem["system"] = path
         callables = spec.pop("callables", None)
         if callables:
             files[prefix + CALLABLES] = dump_yaml(callables)
@@ -218,8 +219,8 @@ def spec_of(files: Mapping[str, bytes], prefix: str = "") -> dict[str, Any]:
     spec = wiring_of(files, prefix)
     start = prefix + PROMPTS
     texts = prompt_files(files, start)
-    v2 = spec.get("version") == VERSION_2
-    agents = prompt_keys(spec, v2=v2)
+    is_typed = spec.get("version") == TYPED_VERSION
+    agents = prompt_keys(spec, is_typed=is_typed)
     stray = sorted(set(texts) - {key for _, key in agents})
     if stray:
         raise ValueError(f"{start}{stray[0]}.md belongs to no agent.")
@@ -228,17 +229,20 @@ def spec_of(files: Mapping[str, bytes], prefix: str = "") -> dict[str, Any]:
         if key not in texts:
             raise ValueError(f"Agent {agent.get('name')!r} has no prompt file {path}.")
         text, schema = texts[key]
-        if v2:
-            attach_v2_prompt(agent, schema, text, path, where)
+        if is_typed:
+            attach_typed_prompt(agent, schema, text, path, where)
         else:
-            attach_v1_prompt(agent, schema, text, path)
-    if not v2:
+            attach_plain_prompt(agent, schema, text, path)
+    if not is_typed:
         return spec
     spec["prompts"] = {key: text for key, (text, _) in texts.items()}
-    for box in spec.get("subsystem_nodes") or []:
-        if isinstance(box, dict) and isinstance(box.get("system"), str):
-            box["system"] = spec_of(files, inner(prefix, box["system"]))
-    return {**{key: spec[key] for key in V2_KEYS if key in spec}, **{k: v for k, v in spec.items() if k not in V2_KEYS}}
+    for subsystem in spec.get("subsystem_nodes") or []:
+        if isinstance(subsystem, dict) and isinstance(subsystem.get("system"), str):
+            subsystem["system"] = spec_of(files, inner(prefix, subsystem["system"]))
+    return {
+        **{key: spec[key] for key in TYPED_KEYS if key in spec},
+        **{k: v for k, v in spec.items() if k not in TYPED_KEYS},
+    }
 
 
 def wiring_of(files: Mapping[str, bytes], prefix: str) -> dict[str, Any]:
@@ -265,23 +269,23 @@ def prompt_files(files: Mapping[str, bytes], start: str) -> dict[str, tuple[str,
     }
 
 
-def prompt_keys(spec: dict[str, Any], *, v2: bool) -> list[tuple[dict[str, Any], Any]]:
+def prompt_keys(spec: dict[str, Any], *, is_typed: bool) -> list[tuple[dict[str, Any], Any]]:
     """Pair each agent with the prompt file name it reads: a typed system's shared ``prompt`` name, else its name."""
     return [
-        (agent, agent.get("prompt", agent.get("name")) if v2 else agent.get("name"))
+        (agent, agent.get("prompt", agent.get("name")) if is_typed else agent.get("name"))
         for agent in spec.get("agents") or []
         if isinstance(agent, dict)
     ]
 
 
-def attach_v1_prompt(agent: dict[str, Any], schema: dict[str, Any] | None, text: str, path: str) -> None:
+def attach_plain_prompt(agent: dict[str, Any], schema: dict[str, Any] | None, text: str, path: str) -> None:
     """Put a plain agent's prompt text in second place; its file may carry no schema."""
     if schema is not None:
         raise ValueError(f"{path}: a plain agent has no answer form, so its file has no schema.")
     insert(agent, 1, "prompt", text)
 
 
-def attach_v2_prompt(agent: dict[str, Any], schema: dict[str, Any] | None, text: str, path: str, where: str) -> None:
+def attach_typed_prompt(agent: dict[str, Any], schema: dict[str, Any] | None, text: str, path: str, where: str) -> None:
     """Put the file's schema into a typed agent (before ``retry``) and check its placeholders are reads."""
     if schema is not None:
         if "schema" in agent:
@@ -413,8 +417,8 @@ def relock(folder: Path, code: Mapping[str, str | None]) -> None:
 def systems(mas: MAS, prefix: str = "") -> Iterator[tuple[str, MAS]]:
     """Yield the system and each subsystem's system at every depth, with the prefix its callables are named under."""
     yield prefix, mas
-    for name, box in mas.subsystem_nodes.items():
-        yield from systems(box.system, f"{prefix}{name}/")
+    for name, subsystem in mas.subsystem_nodes.items():
+        yield from systems(subsystem.system, f"{prefix}{name}/")
 
 
 def code_hashes(mas: MAS) -> dict[str, str | None]:

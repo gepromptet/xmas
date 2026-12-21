@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING, Any, cast
 from langgraph.config import get_config
 from langgraph.errors import GraphBubbleUp
 
-from xmas.bundles.spec import VERSION_2
 from xmas.errors import (
     RUN_ENDS,
     BudgetExceeded,
@@ -31,6 +30,7 @@ from xmas.llms.meta import (
 )
 from xmas.topologies.edges.edge import ANY_ERROR, Edge, EdgeKind
 from xmas.topologies.edges.predicates import Context, Predicate
+from xmas.topologies.graph import TYPED_VERSION
 from xmas.topologies.nodes.agent import Agent
 from xmas.topologies.nodes.human import HumanNode
 from xmas.topologies.nodes.script import ScriptNode
@@ -268,7 +268,7 @@ class Visit:
 
     def end(self, record: AgentRecord, status: str, **update: Any) -> dict[str, Any]:
         """Stamp the visit's record, keep it on the meter, and emit the visit's end."""
-        stamps = {**self.here, "retries": self.used.total()} if self.mas.version == VERSION_2 else {}
+        stamps = {**self.here, "retries": self.used.total()} if self.mas.version == TYPED_VERSION else {}
         record = dataclasses.replace(record, latency_s=time.perf_counter() - self.started, **stamps)
         self.meter.keep(record, self.mas)
         self.meter.emit("end", self.name, status=status, cost_usd=record.cost_usd, **self.here)
@@ -285,7 +285,7 @@ class Visit:
         kind = kind_of(error)
         stopped = kind is ErrorKind.STOPPED
         cut = stopped and bool(self.visit.metas or self.visit.inner)
-        if self.mas.version != VERSION_2 or (kind in RUN_ENDS and not cut) or isinstance(error, Unanswered):
+        if self.mas.version != TYPED_VERSION or (kind in RUN_ENDS and not cut) or isinstance(error, Unanswered):
             self.meter.emit("end", self.name, status="stopped" if stopped else "failed", **self.here)
             return None
         target = None if self.role.decision is None or cut else self.role.decision.on_error(kind)

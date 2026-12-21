@@ -23,20 +23,19 @@ from __future__ import annotations
 
 from typing import Any
 
+from xmas.topologies.graph import TYPED_VERSION
+
 __all__ = [
-    "V2_KEYS",
-    "VERSION_2",
+    "TYPED_KEYS",
     "validate_spec",
-    "validate_spec_v2",
+    "validate_typed_spec",
 ]
 
 
-VERSION_2 = 2
-"""The ``version`` value of a typed spec."""
 EDGE_LENGTH = 2  # a plain edge is [source, target]
 CALLABLE_KINDS = ("python", "mcp")  # code imported by path, or a tool server named in the configuration
 
-V2_KEYS: dict[str, Any] = {
+TYPED_KEYS: dict[str, Any] = {
     "version": int,
     "inputs": dict,
     "outputs": dict,
@@ -170,15 +169,15 @@ def check_fields(
             raise ValueError(f"{where} needs {key!r} to be {WORDS[fields[key]]}, got {value!r}.")
 
 
-def validate_spec_v2(data: dict[str, Any]) -> dict[str, Any]:
+def validate_typed_spec(data: dict[str, Any]) -> dict[str, Any]:
     """Check the shape of a typed spec and return it.
 
     The shape is the keys and the type of each value. The names inside the maps
     are checked by the constructors, and whether the system makes sense by
     :func:`xmas.topologies.check.check_system`, both when the MAS is built.
     """
-    check_fields(data, "Spec", V2_KEYS)
-    check_version_is_2(data)
+    check_fields(data, "Spec", TYPED_KEYS)
+    check_typed_version(data)
     check_subsystems_hold_specs(data)
     check_entries(data)
     check_callables(data)
@@ -189,9 +188,9 @@ def validate_spec_v2(data: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
-def check_version_is_2(data: dict[str, Any]) -> None:
+def check_typed_version(data: dict[str, Any]) -> None:
     """Refuse a spec whose ``version`` is not 2."""
-    if data.get("version") != VERSION_2:
+    if data.get("version") != TYPED_VERSION:
         raise ValueError(f"A typed spec needs 'version: 2', not {data.get('version')!r}.")
 
 

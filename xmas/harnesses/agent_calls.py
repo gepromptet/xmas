@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING, Any, cast
 
 from promptolution.utils.token_counter import get_token_counter
 
-from xmas.bundles.spec import VERSION_2
 from xmas.errors import (
     BadFormat,
 )
@@ -19,6 +18,7 @@ from xmas.llms.meta import (
 from xmas.llms.parts import render_parts
 from xmas.media import store
 from xmas.topologies.check import SENT
+from xmas.topologies.graph import TYPED_VERSION
 from xmas.topologies.nodes.forms import RETRY_NOTE, AnswerForm, FormError, compile_form
 from xmas.topologies.nodes.prompts import safe_format
 from xmas.values import JSON, TEXT, ValueType, asset_kind, parse_type, render_value
@@ -150,8 +150,8 @@ def agent_body(mas: MAS, agent: Agent, types: Mapping[str, ValueType]) -> NodeBo
     form = compile_form(agent.schema) if written == JSON else None
     paints = asset_kind(written) == "image"
     tools = mas.resolve_tools(agent) if agent.tools else None
-    batch_error = mas.version != VERSION_2
-    reads_run = mas.version == VERSION_2 and "run" in agent.reads.values()
+    batch_error = mas.version != TYPED_VERSION
+    reads_run = mas.version == TYPED_VERSION and "run" in agent.reads.values()
     model = model_on_first_use(mas, agent)
 
     def body(state: MASState, meter: VisitMeter) -> tuple[AgentRecord, dict[str, Any]]:

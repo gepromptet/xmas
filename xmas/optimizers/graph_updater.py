@@ -5,13 +5,12 @@ from __future__ import annotations
 import random
 from typing import TYPE_CHECKING
 
-from xmas.bundles.spec import VERSION_2
 from xmas.mas import MAS
 from xmas.optimizers.synthesis import LLMPromptSynthesizer, MechanicalSynthesizer, Rewrite
 from xmas.optimizers.topology import Edges, Fixed, TopologyBudget, crossover, mas_edges, mutate, terminals
 from xmas.optimizers.updaters import weakest
 from xmas.topologies.edges.edge import Edge, EdgeKind
-from xmas.topologies.graph import SENTINELS, START, ancestors, build_graph
+from xmas.topologies.graph import SENTINELS, START, TYPED_VERSION, ancestors, build_graph
 from xmas.topologies.nodes.agent import Agent
 
 if TYPE_CHECKING:
@@ -131,7 +130,7 @@ class GraphUpdater:
             try:
                 built.append(self.rebuild(mas, names, edges))
             except ValueError:
-                if mas.version != VERSION_2:
+                if mas.version != TYPED_VERSION:
                     raise
         return built
 
@@ -144,7 +143,7 @@ class GraphUpdater:
         in the parent's order.
         """
         wiring: Sequence[tuple[str, str] | Edge]
-        if mas.version == VERSION_2:
+        if mas.version == TYPED_VERSION:
             kept = self.wiring_of(mas, names, edges)
             inputs, wiring = self.reads_for(mas, names, edges, kept), kept
         else:
@@ -274,7 +273,7 @@ class GraphUpdater:
         member of a ``for each`` chain are held, so no mutation breaks a chain
         or moves a person.
         """
-        if mas.version != VERSION_2:
+        if mas.version != TYPED_VERSION:
             return None
         conditional = [edge for edge in mas.edges if edge.kind is not EdgeKind.PLAIN]
         held = set(mas.frozen).union(mas.each, mas.human_nodes, *({edge.source, edge.target} for edge in conditional))

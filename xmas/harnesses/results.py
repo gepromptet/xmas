@@ -5,10 +5,9 @@ from __future__ import annotations
 import dataclasses
 from typing import TYPE_CHECKING, Any
 
-from xmas.bundles.spec import VERSION_2
 from xmas.harnesses.records.health import summarize
 from xmas.harnesses.records.trace import AgentRecord, Trace
-from xmas.topologies.graph import END
+from xmas.topologies.graph import END, TYPED_VERSION
 from xmas.values import render_value
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -55,7 +54,7 @@ def build_trace(mas: MAS, query: str, records: list[AgentRecord], meter: RunMete
         values=values,
         chains=chains,
     )
-    if mas.version == VERSION_2 and mas is meter.owner:
+    if mas.version == TYPED_VERSION and mas is meter.owner:
         ending.update(run_id=meter.run_id, graph_id=meter.graph_id)
     return Trace(query=query, records=numbered, health=health, **ending)
 

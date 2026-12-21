@@ -191,7 +191,7 @@ def deep(system: MAS, holds: Callable[[MAS], bool], seen: set[int] | None = None
     if id(system) in seen:
         return False
     seen.add(id(system))
-    return any(deep(box.system, holds, seen) for box in system.subsystem_nodes.values())
+    return any(deep(subsystem.system, holds, seen) for subsystem in system.subsystem_nodes.values())
 
 
 def pauses(mas: MAS, name: str) -> bool:
@@ -354,13 +354,13 @@ def human_io(name: str, human: HumanNode) -> NodeIO:
     return reads, {human.answer: JSON}, problems
 
 
-def subsystem_io(mas: MAS, name: str, box: SubsystemNode) -> NodeIO:
+def subsystem_io(mas: MAS, name: str, subsystem: SubsystemNode) -> NodeIO:
     """Return a subsystem's typed reads and its writes; nothing, with a problem, when it holds its own system."""
-    if deep(box.system, lambda system: system is mas):
+    if deep(subsystem.system, lambda system: system is mas):
         return {}, {}, [f"subsystem {name!r} contains the system it sits in"]
-    outer_reads, writes = box.types()
+    outer_reads, writes = subsystem.types()
     reads: NodeReads = {
-        outer: (inner, outer_reads[outer], str(outer_reads[outer])) for inner, outer in box.reads.items()
+        outer: (inner, outer_reads[outer], str(outer_reads[outer])) for inner, outer in subsystem.reads.items()
     }
     return reads, writes, []
 
@@ -485,13 +485,13 @@ def read_problems(mas: MAS, reads: Reads, facts: FlowFacts) -> Iterator[str]:
     for name, needed in reads.items():
         failed = facts.routes.failed_before(name)
         for value, parameter in needed.items():
-            if (box := name in mas.subsystem_nodes and value in RESERVED_READS) or (
+            if (subsystem := name in mas.subsystem_nodes and value in RESERVED_READS) or (
                 value == "error" and name not in facts.erred
             ):
                 yield (
                     f"subsystem {name!r} reads {value!r}; "
                     "a subsystem reads neither 'error' nor 'run', the system inside it does"
-                    if box
+                    if subsystem
                     else f"{name!r} reads 'error', {ERRED_ONLY}"
                 )
                 continue
@@ -883,7 +883,8 @@ def check_chains(
         found += [
             f"subsystem {name!r} holds a for each chain; chains do not nest"
             for name in shape.nodes
-            if isinstance(box := nodes[name], SubsystemNode) and deep(box.system, lambda system: bool(system.each))
+            if isinstance(subsystem := nodes[name], SubsystemNode)
+            and deep(subsystem.system, lambda system: bool(system.each))
         ]
         if not shape.exits and not mas.outputs:
             found.append("it feeds the end, which needs declared outputs")
@@ -1029,13 +1030,13 @@ def node_owner(mas: MAS, node: str) -> MAS:
             return chain.system
     if node in mas.nodes:
         return mas
-    for box in mas.subsystem_nodes.values():
+    for subsystem in mas.subsystem_nodes.values():
         try:
-            node_owner(box.system, node)
+            node_owner(subsystem.system, node)
         except ValueError:
             continue
         raise ValueError(
-            f"node {node!r} sits inside subsystem {box.name!r}: give the example to the subsystem's system"
+            f"node {node!r} sits inside subsystem {subsystem.name!r}: give the example to the subsystem's system"
         )
     raise ValueError(f"{node!r} is no node of the system; its nodes: {sorted(mas.nodes)}")
 
