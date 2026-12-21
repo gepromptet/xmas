@@ -7,7 +7,7 @@ Import what you write from `xmas` itself: `from xmas import MAS, Agent, ScriptNo
 Three namespaces are public for specialists: `xmas.optimizers` (optimizers and
 attributors), `xmas.llms` (model classes and protocols, `CallMeta`, `CallRecord`) and
 `xmas.convert` (`document_text`, `table_rows`). `from xmas import MCPTools` needs the
-`mcp` extra (`pip install 'xmas[mcp]'`); `import xmas` works without it. The other
+`mcp` extra (`pip install 'extreme-mas[mcp]'`); `import xmas` works without it. The other
 modules named below are where each name is defined, for reference; import it from
 `xmas` or one of those namespaces.
 

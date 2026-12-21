@@ -1,5 +1,5 @@
 [project]
-name = "xmas"
+name = "extreme-mas"
 description = "A lightweight framework for building and optimizing multi-agent systems."
 readme = "README.md"
 license = { text = "Apache-2.0" }

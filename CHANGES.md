@@ -1,6 +1,8 @@
 # Changes in xmas, newest first
 
-## Unreleased
+## 0.1.0 (2026-12-21)
+
+On PyPI the package is `extreme-mas`: `pip install extreme-mas` (with MCP tools: `pip install 'extreme-mas[mcp]'`). The import stays `import xmas`.
 
 What a user of xmas can do now that they could not before:
 

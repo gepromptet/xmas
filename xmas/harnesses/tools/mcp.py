@@ -1,6 +1,6 @@
 """Tools served over MCP (streamable HTTP), usable from xmas's synchronous engine.
 
-Needs the ``mcp`` extra: ``pip install 'xmas[mcp]'``.
+Needs the ``mcp`` extra: ``pip install 'extreme-mas[mcp]'``.
 """
 
 from __future__ import annotations

@@ -27,7 +27,7 @@ def test_version_is_semver() -> None:
 
 def test_installed_metadata_matches_dunder_version() -> None:
     """The build single-sources the version from ``xmas.__version__``."""
-    assert importlib.metadata.version("xmas") == xmas.__version__
+    assert importlib.metadata.version("extreme-mas") == xmas.__version__
 
 
 def test_package_ships_a_py_typed_marker() -> None:
@@ -54,7 +54,7 @@ def test_mcp_tools_resolves_lazily_from_xmas() -> None:
 
 def test_mcp_tools_without_the_extra_names_it(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(sys.modules, "xmas.harnesses.tools.mcp", None)
-    with pytest.raises(ImportError, match=r"xmas\[mcp\]"):
+    with pytest.raises(ImportError, match=r"extreme-mas\[mcp\]"):
         xmas.MCPTools  # noqa: B018
 
 
