@@ -3,6 +3,13 @@
 Generated from docstrings. Everything on this page is public surface; anything
 not on it is an implementation detail and may change without notice.
 
+Import what you write from `xmas` itself: `from xmas import MAS, Agent, ScriptNode, tool, TokenPrice`.
+Three namespaces are public for specialists: `xmas.optimization` (optimizers and
+attributors), `xmas.llms` (model classes and protocols, `CallMeta`, `CallRecord`) and
+`xmas.convert` (`document_text`, `table_rows`); `MCPTools` comes from `xmas.tools.mcp`,
+since MCP is an extra. The other modules named below are where each name is defined,
+for reference; import it from `xmas` or one of those namespaces.
+
 ## Defining a system
 
 ::: xmas.agent.Agent

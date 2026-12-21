@@ -11,21 +11,22 @@ Note:
 """
 
 from xmas.agent import Agent
-from xmas.budget import Budget, CancelFlag, cancel_flag, contestant
+from xmas.budget import Budget, cancel_flag
 from xmas.chains import ForEach
 from xmas.config import Config, ModelEntry, ModelNameWarning
 from xmas.edges import Edge, EdgeKind
-from xmas.errors import BadFormat, BudgetExceeded, ErrorKind, RaceLost, RunStatus, Stopped
+from xmas.errors import BadFormat, BudgetExceeded, ErrorKind, MissingModel, RaceLost, RunStatus, Stopped, XmasError
 from xmas.examples import Check, Example
 from xmas.graph import END, START
 from xmas.health import Health, HealthSettings
 from xmas.human import Asker, HumanNode, Pause, Question, ReplayAsker, answer_value
-from xmas.llms import APILLM, ScoredSequence
+from xmas.llms import APILLM, CallLog, ScoredSequence, TokenPrice
 from xmas.mas import MAS
 from xmas.media import Audio, Capabilities, Document, File, Image, Ref, Table
 from xmas.nodes import ScriptNode, SubsystemNode
 from xmas.store import Store as RunStore
 from xmas.tasks import GSM8KTask, MASTask
+from xmas.tools import tool
 from xmas.trace import AgentRecord, Event, TokenUsage, ToolCall, Trace
 from xmas.values import JSON, TEXT, ValueType
 from xmas.verify import VerifyFailed, VerifyReport, VerifyWarning
@@ -46,7 +47,7 @@ __all__ = [
     "BadFormat",
     "Budget",
     "BudgetExceeded",
-    "CancelFlag",
+    "CallLog",
     "Capabilities",
     "Check",
     "Config",
@@ -64,6 +65,7 @@ __all__ = [
     "HumanNode",
     "Image",
     "MASTask",
+    "MissingModel",
     "ModelEntry",
     "ModelNameWarning",
     "Pause",
@@ -78,6 +80,7 @@ __all__ = [
     "Stopped",
     "SubsystemNode",
     "Table",
+    "TokenPrice",
     "TokenUsage",
     "ToolCall",
     "Trace",
@@ -85,8 +88,9 @@ __all__ = [
     "VerifyFailed",
     "VerifyReport",
     "VerifyWarning",
+    "XmasError",
     "__version__",
     "answer_value",
     "cancel_flag",
-    "contestant",
+    "tool",
 ]
