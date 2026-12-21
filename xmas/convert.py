@@ -14,8 +14,8 @@ import io
 import re
 from html.parser import HTMLParser
 
+from xmas.harnesses.tools import tool
 from xmas.media import Document, Table, base_type
-from xmas.tools import tool
 
 __all__ = [
     "document_text",

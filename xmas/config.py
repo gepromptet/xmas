@@ -28,7 +28,7 @@ environment, then from a TOML file, ``$XMAS_CONFIG`` or else
 The environment variables are ``XMAS_BASE_URL``, ``XMAS_API_KEY``, ``XMAS_MODELS`` (a
 comma list that stands for the catalogue, so names check offline), ``XMAS_STORE``
 (media) and ``XMAS_RUNS`` (the run store, else :func:`runs_path`). A tool server
-without a key leaves it to ``XMAS_TOOLS_KEY``, which :class:`~xmas.tools.mcp.MCPTools`
+without a key leaves it to ``XMAS_TOOLS_KEY``, which :class:`~xmas.harnesses.tools.mcp.MCPTools`
 reads itself.
 
 The catalogue is the list of model ids the endpoint serves. :func:`read_catalogue`
@@ -65,7 +65,7 @@ from xmas.llms.meta import TokenPrice
 from xmas.media import TEXT_ONLY, Capabilities
 
 if TYPE_CHECKING:
-    from xmas.tools import ToolSource
+    from xmas.harnesses.tools import ToolSource
 
 __all__ = [
     "CATALOGUE_TTL_S",
@@ -635,7 +635,7 @@ def tool_sources(servers: Mapping[str, Mapping[str, Mapping[str, str]]], config:
     Raises:
         ValueError: For a server the configuration does not list; the message names both remedies.
     """
-    from xmas.tools.mcp import MCPTools  # noqa: PLC0415  here, not at the top: MCP is an extra
+    from xmas.harnesses.tools.mcp import MCPTools  # noqa: PLC0415  here, not at the top: MCP is an extra
 
     sources: list[ToolSource] = []
     for server, writes in servers.items():

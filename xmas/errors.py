@@ -26,6 +26,8 @@ import openai
 import pydantic
 
 if TYPE_CHECKING:  # pragma: no cover
+    from collections.abc import Mapping
+
     from xmas.llms.meta import CallMeta
 
 __all__ = [
@@ -45,6 +47,7 @@ __all__ = [
     "classify",
     "kind_of_finish",
     "kind_of_status",
+    "retry_after_seconds",
     "status_for",
 ]
 
@@ -365,3 +368,14 @@ def status_for(kind: ErrorKind | None) -> RunStatus:
     if kind == ErrorKind.STOPPED:
         return RunStatus.STOPPED
     return RunStatus.FAILED
+
+
+def retry_after_seconds(headers: Mapping[str, str]) -> float | None:
+    """Return a response's ``Retry-After`` header in seconds; only the delta-seconds form is read."""
+    raw = headers.get("Retry-After")
+    if raw is None:
+        return None
+    try:
+        return max(0.0, float(raw))
+    except ValueError:
+        return None

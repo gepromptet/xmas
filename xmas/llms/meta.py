@@ -4,7 +4,7 @@ promptolution keeps only a completion's text; a :class:`CallMeta` keeps the
 provider's token counts, the reported (or priced) cost, the finish reason, a
 refusal flag, the served model, the completion's id, its chosen-token logprobs
 when the request asked for them, and the system prompt it was sent, for the
-agent's :class:`~xmas.trace.AgentRecord`. A cost that is not known is ``None``,
+agent's :class:`~xmas.harnesses.records.trace.AgentRecord`. A cost that is not known is ``None``,
 never ``0``: a budget can only bind on a number it can trust.
 """
 
@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 from promptolution.utils.templates import DEFAULT_SYS_PROMPT
 
 from xmas.errors import ErrorKind, kind_of_finish
-from xmas.trace import TokenUsage
+from xmas.harnesses.records.trace import TokenUsage
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -24,8 +24,8 @@ if TYPE_CHECKING:
     from openai.types.chat import ChatCompletion
     from openai.types.completion_usage import CompletionUsage
 
+    from xmas.harnesses.tools import Tool, ToolCallRequest
     from xmas.llms.parts import Part
-    from xmas.tools import Tool, ToolCallRequest
 
 __all__ = [
     "CallMeta",
@@ -143,7 +143,7 @@ class CallMeta:
         )
 
     def record_fields(self) -> dict[str, Any]:
-        """Return the :class:`~xmas.trace.AgentRecord` keywords this meta fills.
+        """Return the :class:`~xmas.harnesses.records.trace.AgentRecord` keywords this meta fills.
 
         ``latency_s`` is not among them: the engine times the whole agent, tool
         turns and tool calls included.

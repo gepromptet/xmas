@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 from xmas.errors import BudgetExceeded, ErrorKind, RunStatus, XmasError, classify, kind_of_finish
-from xmas.trace import AgentRecord, TokenUsage, Trace
+from xmas.harnesses.records.trace import AgentRecord, TokenUsage, Trace
 
 from .conftest import URL, status_error
 
@@ -99,7 +99,7 @@ def test_kind_of_finish_reads_cuts_and_refusals() -> None:
     assert kind_of_finish(None) is None
 
 
-V1_RECORD_KEYS = [
+PLAIN_RECORD_KEYS = [
     "agent",
     "step",
     "prompt",
@@ -111,7 +111,7 @@ V1_RECORD_KEYS = [
     "model",
     "raw_response",
 ]
-V1_TRACE_KEYS = ["query", "output", "records", "error"]
+PLAIN_TRACE_KEYS = ["query", "output", "records", "error"]
 NEWER_RECORD_FIELDS: dict[str, Any] = {
     "latency_s": 0.25,
     "cost_usd": 0.0012,
@@ -125,15 +125,15 @@ NEWER_RECORD_FIELDS: dict[str, Any] = {
 }
 
 
-def test_trace_dicts_keep_v1_keys_and_add_only_set_fields() -> None:
+def test_trace_dicts_keep_plain_keys_and_add_only_set_fields() -> None:
     record = AgentRecord("solver", 0, "Solve {query}", "Solve q", {"query": "q"}, {"draft": "4"})
-    assert list(record.to_dict()) == V1_RECORD_KEYS
+    assert list(record.to_dict()) == PLAIN_RECORD_KEYS
     assert list(record.to_dict()["usage"]) == ["input_tokens", "output_tokens", "total_tokens"]
 
     for name, value in NEWER_RECORD_FIELDS.items():
-        assert list(replace(record, **{name: value}).to_dict()) == [*V1_RECORD_KEYS, name]
+        assert list(replace(record, **{name: value}).to_dict()) == [*PLAIN_RECORD_KEYS, name]
     full = replace(record, **NEWER_RECORD_FIELDS).to_dict()
-    assert list(full) == V1_RECORD_KEYS + list(NEWER_RECORD_FIELDS)
+    assert list(full) == PLAIN_RECORD_KEYS + list(NEWER_RECORD_FIELDS)
     assert type(full["error_kind"]) is str
     assert full["error_kind"] == "length_cut"
     assert full["logprobs"] == [["4", -0.1]]
@@ -142,13 +142,13 @@ def test_trace_dicts_keep_v1_keys_and_add_only_set_fields() -> None:
     assert list((TokenUsage(1, 2) + TokenUsage(3, 4)).to_dict()) == ["input_tokens", "output_tokens", "total_tokens"]
 
     ok = Trace("q", "4")
-    assert list(ok.to_dict()) == V1_TRACE_KEYS
+    assert list(ok.to_dict()) == PLAIN_TRACE_KEYS
     assert ok.status is RunStatus.OK
     assert ok.cost_usd is None  # no records: the cost is unknown, not 0
 
     failed = Trace("q", "", records=(record,), error="RuntimeError: boom")
     assert failed.status is RunStatus.FAILED
-    assert list(failed.to_dict()) == [*V1_TRACE_KEYS, "status"]
+    assert list(failed.to_dict()) == [*PLAIN_TRACE_KEYS, "status"]
     assert type(failed.to_dict()["status"]) is str
     assert failed.to_dict()["status"] == "failed"
     assert failed.cost_usd is None
@@ -162,7 +162,7 @@ def test_trace_dicts_keep_v1_keys_and_add_only_set_fields() -> None:
         error_kind=ErrorKind.BUDGET,
     )
     assert over.status is RunStatus.OVER_BUDGET
-    assert list(over.to_dict()) == [*V1_TRACE_KEYS, "status", "error_kind"]
+    assert list(over.to_dict()) == [*PLAIN_TRACE_KEYS, "status", "error_kind"]
     assert (over.to_dict()["status"], over.to_dict()["error_kind"]) == ("over_budget", "budget")
     assert over.cost_usd == pytest.approx(0.0024)
 

@@ -24,11 +24,14 @@ HOOKS = frozenset(
 )
 """promptolution's base classes call these, so a subclass has to override them under these names."""
 
+MAS_INTERNALS = frozenset({"_build_plain", "_build_typed", "_from_typed", "_typed_kwargs"})
+"""MAS methods only xmas itself calls; the underscore keeps them off the public surface."""
+
 
 def offends(name: str) -> bool:
     """Whether ``name`` starts with an underscore without being ``_`` or a ``__dunder__``."""
     dunder = len(name) > 4 and name.startswith("__") and name.endswith("__")
-    return name.startswith("_") and name != "_" and not dunder and name not in HOOKS
+    return name.startswith("_") and name != "_" and not dunder and name not in HOOKS | MAS_INTERNALS
 
 
 def defined(tree: ast.AST) -> Iterator[tuple[int, str]]:

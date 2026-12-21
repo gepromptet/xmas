@@ -26,10 +26,11 @@ import yaml
 from promptolution.llms.base_llm import BaseLLM
 
 import xmas
+import xmas.bundles.loading
+import xmas.bundles.verify
 import xmas.config
-import xmas.mas
 import xmas.tasks
-import xmas.verify
+from tests.harnesses.test_stop import PollingLLM
 from xmas import (
     MAS,
     Agent,
@@ -47,19 +48,18 @@ from xmas import (
     SubsystemNode,
     TokenUsage,
 )
-from xmas.bundle import parse_prompt, read
+from xmas.bundles.bundle import parse_prompt, read
+from xmas.bundles.examples import CHECK_KINDS, parse_examples
+from xmas.bundles.spec import validate_typed_spec
+from xmas.bundles.verify import BUDGET_USD, PER_EXAMPLE_USD, VerifyFailed, VerifyWarning
 from xmas.cli import main
 from xmas.config import PARAMS, Catalogue, Config, ModelEntry, build_llms, closest
 from xmas.convert import document_text, table_rows
-from xmas.examples import CHECK_KINDS, parse_examples
+from xmas.harnesses.tools import Tool, ToolSource, tool
 from xmas.llms import APILLM
-from xmas.predicates import Context, parse_predicate
-from xmas.spec import validate_spec_v2
-from xmas.tools import Tool, ToolSource, tool
-from xmas.verify import BUDGET_USD, PER_EXAMPLE_USD, VerifyFailed, VerifyWarning
+from xmas.topologies.edges.predicates import Context, parse_predicate
 
 from .conftest import PNG, MockLLM, PaintingLLM, SeeingLLM, req
-from .test_stop import PollingLLM
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT / "docs" / "guide"
@@ -70,7 +70,7 @@ def page(name: str) -> str:
     return (GUIDE / name).read_text(encoding="utf-8")
 
 
-STEPS = page("scripts-and-values.md")
+SCRIPTS = page("scripts-and-values.md")
 ANSWER_FORMS = page("answer-forms.md")
 CONDITIONS = page("conditions-and-loops.md")
 READING = page("reading-a-run.md")
@@ -190,10 +190,10 @@ def quickstart_llm() -> MockLLM:
     return MockLLM(lambda prompt: "Rayleigh scattering." if "as your own" in prompt else "Short waves scatter more.")
 
 
-# -------------------------- docs/guide/scripts-and-values.md: Code between agents: steps
+# ------------------- docs/guide/scripts-and-values.md: Code between agents: script nodes
 
 
-def test_steps_block_runs_as_written(capsys: pytest.CaptureFixture[str]) -> None:
+def test_script_nodes_block_runs_as_written(capsys: pytest.CaptureFixture[str]) -> None:
     """Mirrors docs/guide/scripts-and-values.md."""
     llm = scripted(review="A fine answer.")
 
@@ -224,7 +224,7 @@ def test_steps_block_runs_as_written(capsys: pytest.CaptureFixture[str]) -> None
     assert len(llm.calls) == 2, "a script node makes no model call"
 
 
-def test_a_step_writes_text_for_str_json_otherwise_and_renames_both_sides() -> None:
+def test_a_script_node_writes_text_for_str_json_otherwise_and_renames_both_sides() -> None:
     """Mirrors docs/guide/scripts-and-values.md."""
 
     @tool
@@ -270,7 +270,7 @@ def test_a_tool_needs_a_docstring_and_a_hint_on_every_parameter() -> None:
         tool(no_hint)
 
 
-def test_the_same_function_is_a_step_and_an_agents_tool() -> None:
+def test_the_same_function_is_a_script_node_and_an_agents_tool() -> None:
     """Mirrors docs/guide/scripts-and-values.md."""
     model = MockLLM(turns=[("", [req("count_words", '{"draft": "one two three"}')])], default=(DRAFT, []))
     writer = Agent("writer", prompt="Write a short answer to: {query}", output="draft", tools=["count_words"])
@@ -302,7 +302,7 @@ class RemotePages(ToolSource):
         return f"A page about {arguments['query']}"
 
 
-def test_an_mcp_style_tool_runs_as_a_step() -> None:
+def test_an_mcp_style_tool_runs_as_a_script_node() -> None:
     """Mirrors docs/guide/scripts-and-values.md."""
     llm = scripted(review="ok")
     judge = Agent("judge", prompt="Is it a good answer? {web_search}", inputs=["web_search"], output="review")
@@ -436,7 +436,7 @@ def test_mistakes_block_runs_as_written(capsys: pytest.CaptureFixture[str]) -> N
         "- 'judge' reads 'notes', which is neither an input nor written by any node\n"
     )
     assert capsys.readouterr().out == shown
-    assert f"```text\n{shown}```" in STEPS
+    assert f"```text\n{shown}```" in SCRIPTS
     assert llm.calls == [], "no model call"
 
 
@@ -556,7 +556,7 @@ def test_the_operator_table_matches_the_edge_kinds_and_the_spec_forms() -> None:
         "a -> b: {on error: [timeout]}": Edge("a", "b", kind=EdgeKind.ERROR, errors=("timeout",)),
         "a -> b: first of": Edge("a", "b", kind=EdgeKind.FIRST),
     }
-    from xmas.edges import parse_edges
+    from xmas.topologies.edges.edge import parse_edges
 
     for text, edge in forms.items():
         assert parse_edges(yaml.safe_load(f"- {text}")) == [edge], text
@@ -736,7 +736,7 @@ def test_describe_block_runs_as_written(capsys: pytest.CaptureFixture[str]) -> N
 # --------------------------------------- docs/guide/subsystems.md: A system inside a system
 
 
-def test_box_block_runs_as_written(capsys: pytest.CaptureFixture[str]) -> None:
+def test_subsystem_block_runs_as_written(capsys: pytest.CaptureFixture[str]) -> None:
     """Mirrors docs/guide/subsystems.md."""
     llm = MockLLM(
         lambda prompt: (
@@ -763,17 +763,18 @@ def test_box_block_runs_as_written(capsys: pytest.CaptureFixture[str]) -> None:
         "Air scatters blue light.",
         "[((), 'writer'), ((), 'shorten'), (('shorten',), 'cutter')]",
     ]
-    box = trace["shorten"][0]
-    assert box.kind == "subsystem"
-    assert box.inner is not None
-    assert box.cost_usd is None, "a model that reports no cost leaves every sum unknown"
+    subsystem = trace["shorten"][0]
+    assert subsystem.kind == "subsystem"
+    assert subsystem.inner is not None
+    assert subsystem.cost_usd is None, "a model that reports no cost leaves every sum unknown"
     assert trace.cost_usd is None, "a model that reports no cost leaves every sum unknown"
     assert (
-        box.inner["cutter"][0].rendered_prompt == "Cut this to half its length: Sunlight hits air, which scatters blue."
+        subsystem.inner["cutter"][0].rendered_prompt
+        == "Cut this to half its length: Sunlight hits air, which scatters blue."
     )
 
 
-def test_a_box_costs_its_inner_records_sum() -> None:
+def test_a_subsystem_costs_its_inner_records_sum() -> None:
     """Mirrors docs/guide/subsystems.md."""
     llm = MockLLM(lambda prompt: "Air scatters blue light.", meta=True)
     cutter = Agent("cutter", prompt="Cut this to half its length: {page}", inputs=["page"], output="short")
@@ -783,13 +784,13 @@ def test_a_box_costs_its_inner_records_sum() -> None:
     writer = Agent("writer", prompt="Write a short answer to: {query}", output="draft")
     trace = MAS([writer], subsystem_nodes=[shorten], edges=[("writer", "shorten")], llm=llm).run(QUERY)
 
-    (box,) = trace["shorten"]
-    assert box.cost_usd == pytest.approx(0.01)
-    assert box.tokens == TokenUsage(10, 2)
+    (subsystem,) = trace["shorten"]
+    assert subsystem.cost_usd == pytest.approx(0.01)
+    assert subsystem.tokens == TokenUsage(10, 2)
     assert trace.cost_usd == pytest.approx(0.02)
 
 
-def test_a_box_spends_from_the_outer_budget() -> None:
+def test_a_subsystem_spends_from_the_outer_budget() -> None:
     """Mirrors docs/guide/subsystems.md."""
     llm = scripted()
     cutter = Agent("cutter", prompt="Cut this to half its length: {page}", inputs=["page"], output="short")
@@ -1167,7 +1168,7 @@ def test_media_claims_models_section(slides: Path) -> None:
 
 
 @pytest.mark.usefixtures("slides")
-def test_media_claims_conversion_steps() -> None:
+def test_media_claims_conversion_script_nodes() -> None:
     """Mirrors docs/guide/assets.md."""
     # documents and tables go through a conversion script node
     Path("house.md").write_text("# House rules\nOne idea per slide.", encoding="utf-8")
@@ -1222,7 +1223,7 @@ def test_media_claims_remote_and_mcp_tools() -> None:
             tools=[RemotePages()],
             llm=scripted(),
         )
-    mcp = pytest.importorskip("xmas.tools.mcp")
+    mcp = pytest.importorskip("xmas.harnesses.tools.mcp")
     assert "writes" in inspect.signature(mcp.MCPTools).parameters
 
 
@@ -1276,8 +1277,8 @@ def test_people_block_runs_as_written(capsys: pytest.CaptureFixture[str]) -> Non
 def test_people_claims_without_a_block() -> None:
     """Mirrors docs/guide/human.md."""
     from xmas import HumanNode, ReplayAsker
-    from xmas.human import ANSWER_FIELDS, COMMON_FIELDS, FORMS
     from xmas.llms.api_llm import APILLM
+    from xmas.topologies.nodes.human import ANSWER_FIELDS, COMMON_FIELDS, FORMS
 
     assert FORMS == ("ask", "judge", "approve", "edit")
     assert ANSWER_FIELDS == {
@@ -1370,7 +1371,7 @@ def test_first_of_block_runs_as_written(capsys: pytest.CaptureFixture[str]) -> N
 # ----------------------------------------------- docs/guide/bundles.md: Save and share
 
 
-def test_version_1_save_block_runs_as_written(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_plain_save_block_runs_as_written(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Mirrors docs/guide/bundles.md."""
     monkeypatch.chdir(tmp_path)
     llm = quickstart_llm()
@@ -1386,7 +1387,7 @@ def test_version_1_save_block_runs_as_written(tmp_path: Path, monkeypatch: pytes
     assert "key" not in text.lower()
 
 
-def test_version_2_save_block_runs_as_written(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+def test_typed_save_block_runs_as_written(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
     """Mirrors docs/guide/bundles.md."""
     llm = scripted()
     mas = looping_system(llm)
@@ -1439,8 +1440,8 @@ def configured_endpoint(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Mock
         return Catalogue(("llama-3.1-8b", "text-model"), "endpoint")
 
     monkeypatch.setattr(xmas.config, "read_catalogue", listed)
-    monkeypatch.setattr(xmas.verify, "read_catalogue", listed)
-    monkeypatch.setattr(xmas.mas, "build_llms", lambda names, models, config: dict.fromkeys(names, llm))
+    monkeypatch.setattr(xmas.bundles.verify, "read_catalogue", listed)
+    monkeypatch.setattr(xmas.bundles.loading, "build_llms", lambda names, models, config: dict.fromkeys(names, llm))
     return llm
 
 
@@ -1477,7 +1478,7 @@ def test_the_bundle_block_runs_as_written(endpoint: MockLLM, capsys: pytest.Capt
     located = yaml.safe_load(block("yaml", "count_words:\n  kind: python"))
     saved = yaml.safe_load(files["callables.yaml"])
     assert located["count_words"] == {**saved["count_words"], "import": "mytools.text:count_words"}
-    validate_spec_v2({**mas.to_dict(), "callables": {**saved, "web_search": located["web_search"]}})
+    validate_typed_spec({**mas.to_dict(), "callables": {**saved, "web_search": located["web_search"]}})
     assert not any(b"://" in data or b"key" in data for data in files.values())
 
     entry = ModelEntry.parse(yaml.safe_load(block("yaml", "models:\n  editor:"))["models"]["editor"], "editor")
@@ -1600,7 +1601,7 @@ def test_cantante_block_runs_as_written(tmp_path: Path, monkeypatch: pytest.Monk
 
     from promptolution.optimizers import OPRO
 
-    from xmas.optimization import CantanteOptimizer, ContrastiveAttributor
+    from xmas.optimizers import CantanteOptimizer, ContrastiveAttributor
 
     task = GSM8KTask.from_huggingface(split="train", n=50)  # needs: uv run --with datasets
     optimizer = CantanteOptimizer(team, task, ContrastiveAttributor(llm), OPRO, optimizer_kwargs={"meta_llm": llm})
@@ -1610,9 +1611,9 @@ def test_cantante_block_runs_as_written(tmp_path: Path, monkeypatch: pytest.Monk
     assert MAS.from_yaml("team-optimized.yaml", llm=llm).agents.keys() == {"intern", "boss"}
 
 
-def test_a_frozen_node_is_never_an_optimizer_target_and_makes_the_system_version_2() -> None:
+def test_a_frozen_node_is_never_an_optimizer_target_and_makes_the_system_typed() -> None:
     """Mirrors docs/guide/optimization.md."""
-    from xmas.optimization.updaters import movable_agents
+    from xmas.optimizers.updaters import movable_agents
 
     intern, boss = quickstart_agents()
     boss.frozen = True
@@ -1626,12 +1627,12 @@ def test_a_frozen_node_is_never_an_optimizer_target_and_makes_the_system_version
 # ---------------------------------- docs/guide/optimization.md: xmas and promptolution
 
 
-def test_a_one_agent_system_encodes_to_its_bare_prompt_with_or_without_steps() -> None:
+def test_a_one_agent_system_encodes_to_its_bare_prompt_with_or_without_script_nodes() -> None:
     """Mirrors docs/guide/optimization.md."""
     solver = Agent(
         "solver", prompt="Solve, using {count_words} words: {query}", inputs=["query", "count_words"], output="answer"
     )
-    with_step = MAS(
+    with_script_node = MAS(
         [solver],
         script_nodes=[ScriptNode("count", uses="count_words", reads={"draft": "query"})],
         edges=[("count", "solver")],
@@ -1640,7 +1641,7 @@ def test_a_one_agent_system_encodes_to_its_bare_prompt_with_or_without_steps() -
     )
     alone = MAS([Agent("solver", prompt="Solve: {query}", output="answer")], llm=scripted())
 
-    assert with_step.encode() == solver.prompt
+    assert with_script_node.encode() == solver.prompt
     assert alone.encode() == "Solve: {query}"
 
 

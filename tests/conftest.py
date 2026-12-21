@@ -23,12 +23,12 @@ from openai.types.chat import ChatCompletion
 from promptolution.llms.base_llm import BaseLLM
 
 from xmas import MAS, Agent, TokenUsage
-from xmas.edges import Edge, EdgeKind
+from xmas.harnesses.tools import Tool, ToolCallRequest, ToolSource, tool
 from xmas.llms.api_llm import APILLM
 from xmas.llms.meta import CallMeta
 from xmas.media import Image, Ref
-from xmas.nodes import ScriptNode
-from xmas.tools import Tool, ToolCallRequest, ToolSource, tool
+from xmas.topologies.edges.edge import Edge, EdgeKind
+from xmas.topologies.nodes.script import ScriptNode
 
 Turn = tuple[str, list[ToolCallRequest]]
 """One tool turn: the model's text and the calls it requests."""
