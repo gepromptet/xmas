@@ -291,7 +291,7 @@ def test_one_remote_callable_is_a_tool_and_a_script_node(server: tuple[Server, s
         ]
         mas = MAS([writer], [("writer", "loud"), ("loud", "size")], script_nodes=script_nodes, llm=llm, tools=[remote])
         assert list(index_tools(mas.tools)) == ["run_python", "refuse", "slow", "shout", "tally", "paint"]
-        trace = mas.run("Tom")
+        trace = mas.run("the team")
 
     assert trace.error is None
     called, loud, size = trace.records

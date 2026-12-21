@@ -33,7 +33,7 @@ from xmas.topologies.graph import END
 from xmas.topologies.nodes.human import HumanNode, Question
 
 ROOT = Path(__file__).resolve().parents[3]
-TOM = {"who": "tom"}
+ALICE = {"who": "alice"}
 
 
 # ---------------------------------------------------------------- building systems
@@ -156,12 +156,12 @@ def test_approve_pauses_and_resumes(tmp_path: Path) -> None:
         run(mas, {"query": "cats"}, "r1")
 
     time.sleep(0.02)
-    done = resume(mas, "r1", {"r1/approve/1": {"approved": True, **TOM}}, events)
+    done = resume(mas, "r1", {"r1/approve/1": {"approved": True, **ALICE}}, events)
     assert done.status == "ok"
     assert done.pause is None
     approval = done.outputs["approval"]
     assert {k: approval[k] for k in ("approved", "option", "who", "timed_out", "comment")} == {
-        "approved": True, "option": "Ship a draft", "who": "tom", "timed_out": False, "comment": None,
+        "approved": True, "option": "Ship a draft", "who": "alice", "timed_out": False, "comment": None,
     }  # fmt: skip
     assert approval["asked_at"] == question.asked_at
     assert done.outputs["shipped"] == "ship"
@@ -184,7 +184,7 @@ def test_approve_pauses_and_resumes(tmp_path: Path) -> None:
     # The answer routes: rejected goes to hold.
     held = gated()
     run(held, {"query": "cats"}, "r2")
-    assert resume(held, "r2", {"r2/approve/1": {"approved": False, **TOM}}).outputs["held"] == "hold"
+    assert resume(held, "r2", {"r2/approve/1": {"approved": False, **ALICE}}).outputs["held"] == "hold"
 
 
 def test_an_optimizer_keeps_people_where_they_are() -> None:
@@ -212,7 +212,7 @@ def test_a_pause_lets_other_branches_end() -> None:
     paused = run(mas, {"query": "q"}, "u1")
     assert [record.agent for record in paused.records] == ["n1", "n2", "n3"]  # the branch ended before the pause
     assert open_ids(paused) == ["u1/approve/1"]
-    done = resume(mas, "u1", {"u1/approve/1": {"approved": True, **TOM}})
+    done = resume(mas, "u1", {"u1/approve/1": {"approved": True, **ALICE}})
     assert [record.agent for record in done.records] == ["n1", "n2", "n3", "approve", "join"]
 
     # Two human nodes on two branches pause together; answering one keeps the other open under its id.
@@ -222,10 +222,10 @@ def test_a_pause_lets_other_branches_end() -> None:
     both = people(agents, edges, [ask, check], llm=llm)
     paused = run(both, {"query": "q"}, "u2")
     assert sorted(open_ids(paused)) == ["u2/approve/1", "u2/check/1"]
-    still = resume(both, "u2", {"u2/check/1": {"approved": True, **TOM}})
+    still = resume(both, "u2", {"u2/check/1": {"approved": True, **ALICE}})
     assert still.status == "paused"
     assert open_ids(still) == ["u2/approve/1"]
-    done = resume(both, "u2", {"u2/approve/1": {"approved": True, **TOM}})
+    done = resume(both, "u2", {"u2/approve/1": {"approved": True, **ALICE}})
     assert done.status == "ok"
     assert [r.agent for r in done.records].count("join") == 1
     assert done["join"][0].inputs["n3_out"] == "n3"
@@ -233,7 +233,7 @@ def test_a_pause_lets_other_branches_end() -> None:
 
 def test_pauses_inside_chain_items() -> None:
     # Items a and c are answered at once; b pauses; the side branch and the other items end.
-    asker = Asker(lambda q: None if q.item_key == "b" else {"approved": True, **TOM})
+    asker = Asker(lambda q: None if q.item_key == "b" else {"approved": True, **ALICE})
     mas = chained(asker)
     paused = run(mas, plan("a", "b", "c"), "c1")
     assert open_ids(paused) == ["c1/fix/b/1"]
@@ -243,7 +243,7 @@ def test_pauses_inside_chain_items() -> None:
         ("drafter", "a"), ("drafter", "c"), ("fix", "a"), ("fix", "c"),
     ]  # fmt: skip
     assert "noter" in paused.agents
-    done = resume(mas, "c1", {"c1/fix/b/1": {"approved": False, **TOM}})
+    done = resume(mas, "c1", {"c1/fix/b/1": {"approved": False, **ALICE}})
     assert [fixed["approved"] for fixed in done.outputs["fixed"]] == [True, False, True]
     assert sum(call.startswith("Draft") for call in mas.calls) == 3  # type: ignore[attr-defined]
     assert [len(asker.asked), len(done["drafter"]), len(done["fix"])] == [3, 3, 3]
@@ -252,9 +252,9 @@ def test_pauses_inside_chain_items() -> None:
     mas = chained()
     paused = run(mas, plan("a", "b", "c"), "c2")
     assert sorted(open_ids(paused)) == ["c2/fix/a/1", "c2/fix/b/1", "c2/fix/c/1"]  # in the order asked
-    still = resume(mas, "c2", {"c2/fix/a/1": {"approved": True, **TOM}})
+    still = resume(mas, "c2", {"c2/fix/a/1": {"approved": True, **ALICE}})
     assert sorted(open_ids(still)) == ["c2/fix/b/1", "c2/fix/c/1"]
-    done = resume(mas, "c2", {"c2/fix/b/1": {"approved": True, **TOM}, "c2/fix/c/1": {"approved": False, **TOM}})
+    done = resume(mas, "c2", {"c2/fix/b/1": {"approved": True, **ALICE}, "c2/fix/c/1": {"approved": False, **ALICE}})
     assert [fixed["approved"] for fixed in done.outputs["fixed"]] == [True, True, False]
     assert sum(call.startswith("Draft") for call in mas.calls) == 3  # type: ignore[attr-defined]
 
@@ -262,9 +262,9 @@ def test_pauses_inside_chain_items() -> None:
     mas = chained(confirm=True, side=False)
     paused = run(mas, plan("a"), "c3")
     assert open_ids(paused) == ["c3/fix/a/1"]
-    again = resume(mas, "c3", {"c3/fix/a/1": {"approved": True, **TOM}})
+    again = resume(mas, "c3", {"c3/fix/a/1": {"approved": True, **ALICE}})
     assert open_ids(again) == ["c3/confirm/a/1"]
-    done = resume(mas, "c3", {"c3/confirm/a/1": {"approved": True, **TOM}})
+    done = resume(mas, "c3", {"c3/confirm/a/1": {"approved": True, **ALICE}})
     assert done.outputs["confirmed"][0]["approved"] is True
     assert [(r.agent, r.item_key) for r in done.records] == [("drafter", "a"), ("fix", "a"), ("confirm", "a")]
 
@@ -289,7 +289,7 @@ def test_pauses_inside_subsystems() -> None:
     paused = run(mas, {"query": "q"}, "n1")
     assert open_ids(paused) == ["n1/review/1/approve/1"]
     assert paused.agents == ("side",)
-    done = resume(mas, "n1", {"n1/review/1/approve/1": {"approved": True, **TOM}})
+    done = resume(mas, "n1", {"n1/review/1/approve/1": {"approved": True, **ALICE}})
     assert done.status == "ok"
     assert done.outputs["approval"]["approved"] is True
     (record,) = done["review"]
@@ -305,9 +305,9 @@ def test_pauses_inside_subsystems() -> None:
     )
     mas = people([], subsystem_nodes=[twice], outputs={"confirmed": "json"})
     run(mas, {"query": "q"}, "b4")
-    second = resume(mas, "b4", {"b4/review/1/approve/1": {"approved": True, **TOM}})
+    second = resume(mas, "b4", {"b4/review/1/approve/1": {"approved": True, **ALICE}})
     assert open_ids(second) == ["b4/review/1/confirm/1"]
-    done = resume(mas, "b4", {"b4/review/1/confirm/1": {"approved": True, **TOM}})
+    done = resume(mas, "b4", {"b4/review/1/confirm/1": {"approved": True, **ALICE}})
     assert done.outputs["confirmed"]["approved"] is True
     assert len(done["review"]) == 1
 
@@ -325,7 +325,7 @@ def test_pauses_inside_subsystems() -> None:
     )
     paused = run(chain, {"pages": ["x", "y"]}, "n2")
     assert sorted(open_ids(paused)) == ["n2/review/1/approve/0/1", "n2/review/1/approve/1/1"]  # subsystem visit, item
-    done = resume(chain, "n2", {qid: {"approved": True, **TOM} for qid in open_ids(paused)})
+    done = resume(chain, "n2", {qid: {"approved": True, **ALICE} for qid in open_ids(paused)})
     assert [a["approved"] for a in done.outputs["approval"]] == [True, True]
 
     # A subsystem visited twice in a loop: each visit pauses on its own thread.
@@ -337,9 +337,9 @@ def test_pauses_inside_subsystems() -> None:
     )
     paused = run(looped, {"query": "q"}, "n3")
     assert open_ids(paused) == ["n3/review/1/approve/1"]
-    second = resume(looped, "n3", {"n3/review/1/approve/1": {"approved": False, **TOM}})
+    second = resume(looped, "n3", {"n3/review/1/approve/1": {"approved": False, **ALICE}})
     assert open_ids(second) == ["n3/review/2/approve/1"]
-    done = resume(looped, "n3", {"n3/review/2/approve/1": {"approved": True, **TOM}})
+    done = resume(looped, "n3", {"n3/review/2/approve/1": {"approved": True, **ALICE}})
     assert [r.agent for r in done.records] == ["review", "again", "review", "again"]
 
 
@@ -368,10 +368,10 @@ def test_resume_after_a_restart(tmp_path: Path) -> None:
     changed = restartable(path)
     changed.agents["writer"].frozen = True  # a frozen writer is another system
     with pytest.raises(ValueError, match="resume with that system"):
-        resume(changed, "r9", {"r9/approve/1": {"approved": True, **TOM}})
+        resume(changed, "r9", {"r9/approve/1": {"approved": True, **ALICE}})
     time.sleep(0.3)  # the wait counts against no wall limit
     fresh = restartable(path, budget=Budget(max_calls=2, max_wall_s=0.25))
-    done = resume(fresh, "r9", {"r9/approve/1": {"approved": True, **TOM}})
+    done = resume(fresh, "r9", {"r9/approve/1": {"approved": True, **ALICE}})
     assert done.status == "ok"
     assert done.outputs["shipped"] == "done"
     assert [r.agent for r in done.records] == ["writer", "approve", "ship"]
@@ -381,7 +381,7 @@ def test_resume_after_a_restart(tmp_path: Path) -> None:
     # The calls made before the pause count: one call left of a limit of one is none.
     subprocess.run([sys.executable, "-c", RESTART, str(tmp_path / "b.db")], cwd=ROOT, check=True, timeout=120)
     tight = restartable(str(tmp_path / "b.db"), budget=Budget(max_calls=1))
-    over = resume(tight, "r9", {"r9/approve/1": {"approved": True, **TOM}})
+    over = resume(tight, "r9", {"r9/approve/1": {"approved": True, **ALICE}})
     assert over.status == "over_budget"
     assert [r.agent for r in over.records] == ["writer", "approve"]
 
@@ -392,7 +392,7 @@ def test_resume_after_a_restart(tmp_path: Path) -> None:
     assert later.runs().path == tmp_path / "later.db"
     later.runs().delete_thread("r10")
     with pytest.raises(ValueError, match="holds no checkpoint of run 'r10'"):
-        resume(later, "r10", {"r10/approve/1": {"approved": True, **TOM}})
+        resume(later, "r10", {"r10/approve/1": {"approved": True, **ALICE}})
     assert "r10" not in RUNNING
 
     def broken(*args: Any, **kwargs: Any) -> Any:
@@ -449,7 +449,7 @@ def test_forms_and_answer_checks() -> None:
     store = asked.runs()
     assert cast("Any", store.run("f1")).status == "paused"
     assert store.question("f1/pick/1").answer is None  # type: ignore[union-attr]
-    assert resume(asked, "f1", {"f1/pick/1": {"option": "long", **TOM}}).outputs == {}
+    assert resume(asked, "f1", {"f1/pick/1": {"option": "long", **ALICE}}).outputs == {}
     assert store.question("f1/pick/1").answer["option"] == "long"  # type: ignore[union-attr,index]
 
     # judge: a pick names one of the pair, or a tie
@@ -458,7 +458,7 @@ def test_forms_and_answer_checks() -> None:
     judged = people(pair, [("a", "duel"), ("b", "duel")], [duel], llm=MockLLM(lambda p: p[0]))
     paused = run(judged, {"query": "q"}, "f2")
     assert cast("Any", paused.pause).questions[0].options == ("a", "b", "tie")
-    verdict = resume(judged, "f2", {"f2/duel/1": {"pick": "tie", **TOM}}).records[-1].outputs["verdict"]
+    verdict = resume(judged, "f2", {"f2/duel/1": {"pick": "tie", **ALICE}}).records[-1].outputs["verdict"]
     assert json.loads(verdict)["pick"] == "tie"
 
     # edit: the edited value is written with its type
@@ -467,7 +467,7 @@ def test_forms_and_answer_checks() -> None:
         [Agent("writer", "Write {query}", "draft")], [("writer", "fix")], [fix], llm=MockLLM(lambda p: "old")
     )
     run(edited, {"query": "q"}, "f3")
-    done = resume(edited, "f3", {"f3/fix/1": {"value": "new", **TOM}})
+    done = resume(edited, "f3", {"f3/fix/1": {"value": "new", **ALICE}})
     (record,) = done["fix"]
     assert record.outputs["final"] == "new"
     assert json.loads(record.outputs["fixed"])["changed"] is True
@@ -479,17 +479,17 @@ def test_askers_and_unattended_runs(tmp_path: Path) -> None:
     asker = Asker()
     mas = chained(asker, confirm=True, side=False, store=Store(path))
     run(mas, plan("a"), "a1")
-    resume(mas, "a1", {"a1/fix/a/1": {"approved": True, **TOM}})
+    resume(mas, "a1", {"a1/fix/a/1": {"approved": True, **ALICE}})
     assert [q.id for q in asker.asked] == ["a1/fix/a/1", "a1/confirm/a/1"]
     later = Asker()
     restarted = chained(later, confirm=True, side=False, store=Store(path))
-    assert resume(restarted, "a1", {"a1/confirm/a/1": {"approved": True, **TOM}}).status == "ok"
+    assert resume(restarted, "a1", {"a1/confirm/a/1": {"approved": True, **ALICE}}).status == "ok"
     assert later.asked == []
 
     # An asker that answers at once never pauses, in a chain item either.
-    assert run(chained(Asker(lambda q: {"approved": True, **TOM})), plan("a", "b"), "a3").status == "ok"
+    assert run(chained(Asker(lambda q: {"approved": True, **ALICE})), plan("a", "b"), "a3").status == "ok"
     events: list[Event] = []
-    now = gated(asker=Asker(lambda q: {"approved": True, **TOM}))
+    now = gated(asker=Asker(lambda q: {"approved": True, **ALICE}))
     done = run(now, {"query": "q"}, "a2", events)
     assert done.status == "ok"
     assert done.outputs["shipped"] == "ship"
@@ -534,7 +534,7 @@ def test_early_answers(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def late(prompt: str) -> str:
         if prompt.startswith("n2"):
-            holder["mas"].answer("e1", {"e1/approve/1": {"approved": True, **TOM}})
+            holder["mas"].answer("e1", {"e1/approve/1": {"approved": True, **ALICE}})
         return prompt.split(maxsplit=1)[0]
 
     agents = [Agent("n1", "n1 {query}", "n1_out"), Agent("n2", "n2 {n1_out}", "n2_out", ["n1_out"])]
@@ -546,9 +546,9 @@ def test_early_answers(monkeypatch: pytest.MonkeyPatch) -> None:
     assert done.status == "ok"
     assert {"pause", "resume"}.isdisjoint(e.kind for e in events)
     with pytest.raises(ValueError, match="answered already"):
-        mas.answer("e1", {"e1/approve/1": {"approved": False, **TOM}})
+        mas.answer("e1", {"e1/approve/1": {"approved": False, **ALICE}})
     with pytest.raises(ValueError, match="no question of run"):
-        mas.answer("e1", {"e1/approve/9": {"approved": False, **TOM}})
+        mas.answer("e1", {"e1/approve/9": {"approved": False, **ALICE}})
 
     # An answer that lands after the wait looked and before the run returns: resumed in place.
     from langgraph.types import interrupt as real
@@ -558,7 +558,7 @@ def test_early_answers(monkeypatch: pytest.MonkeyPatch) -> None:
     def landing(value: Any) -> Any:
         for question in value["questions"]:
             if cast("Any", gated_mas.runs().question(question)).answer is None:
-                gated_mas.answer("e2", {question: {"approved": True, **TOM}})
+                gated_mas.answer("e2", {question: {"approved": True, **ALICE}})
         return real(value)
 
     monkeypatch.setattr("xmas.harnesses.asking.interrupt", landing)
@@ -571,7 +571,7 @@ def test_early_answers(monkeypatch: pytest.MonkeyPatch) -> None:
     paused = run(mas, plan(*keys), "e3")
     assert len(open_ids(paused)) == 8
     threads = [
-        threading.Thread(target=mas.answer, args=("e3", {qid: {"approved": True, **TOM}})) for qid in open_ids(paused)
+        threading.Thread(target=mas.answer, args=("e3", {qid: {"approved": True, **ALICE}})) for qid in open_ids(paused)
     ]
     for thread in threads:
         thread.start()
@@ -604,7 +604,7 @@ def test_store_keeps_deadlines_totals_and_threads(tmp_path: Path) -> None:
     threads = {t for (t,) in store.execute("SELECT DISTINCT thread_id FROM checkpoints")}
     assert threads == {"s1", "s1/drafter/1/0", "s1/drafter/1/1"}
     assert store.prune_runs(0) == ()  # a paused run is kept
-    resume(mas, "s1", {"s1/fix/a/1": {"approved": True, **TOM}, "s1/fix/b/1": {"approved": True, **TOM}})
+    resume(mas, "s1", {"s1/fix/a/1": {"approved": True, **ALICE}, "s1/fix/b/1": {"approved": True, **ALICE}})
     assert store.prune_runs(1) == ()
     assert store.prune_runs(0) == ("s1",)
     assert store.run("s1") is None
@@ -635,7 +635,7 @@ def test_checkpoints_hold_xmas_types(
         paused = run(mas, {"query": "q"}, "x1")
         assert open_ids(paused) == ["x1/review/1/approve/1"]
         again = people([], subsystem_nodes=[subsystem], store=Store(path), outputs={"approval": "json"})
-        done = resume(again, "x1", {"x1/review/1/approve/1": {"approved": True, **TOM}})
+        done = resume(again, "x1", {"x1/review/1/approve/1": {"approved": True, **ALICE}})
     inner_trace = cast("Any", done["review"][0].inner)
     (found,) = inner_trace["finder"]
     assert found.tool_calls[0].result == "CAT"
@@ -648,7 +648,7 @@ def test_events_and_compiled_graphs() -> None:
     events: list[Event] = []
     mas = gated()
     run(mas, {"query": "q"}, "v1", events)
-    resume(mas, "v1", {"v1/approve/1": {"approved": True, **TOM}}, events)
+    resume(mas, "v1", {"v1/approve/1": {"approved": True, **ALICE}}, events)
     human = [(e.kind, e.question, e.visit) for e in events if e.node == "approve"]
     assert human == [("start", None, 1), ("pause", "v1/approve/1", 1), ("resume", "v1/approve/1", 1), ("end", None, 1)]
     (resumed,) = [e for e in events if e.kind == "resume"]
@@ -708,7 +708,7 @@ def test_a_paused_and_resumed_run_is_in_the_run_log() -> None:
     assert kept == paused
     assert kept.status == "paused"
     assert open_ids(kept) == open_ids(paused)
-    done = resume(mas, "logged", {open_ids(paused)[0]: {"approved": True, **TOM}})
+    done = resume(mas, "logged", {open_ids(paused)[0]: {"approved": True, **ALICE}})
     assert store.trace("logged") == done
     assert done.status == "ok"
     assert len(done.records) == 3

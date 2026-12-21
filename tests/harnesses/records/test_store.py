@@ -276,9 +276,9 @@ def test_runs_and_questions_tables(tmp_path: Path) -> None:
     store.save_question("r_1/edit/1", "r_1", "edit", "edit", {})
     with pytest.raises(ValueError, match="already saved"):
         store.save_question("r_1/edit/1", "r_1", "edit", "edit", {})
-    answered = store.answer("r_1/approve/1", {"approved": True, "option": "Ship it"}, who="tom")
+    answered = store.answer("r_1/approve/1", {"approved": True, "option": "Ship it"}, who="alice")
     assert answered.answer == {"approved": True, "option": "Ship it"}
-    assert answered.who == "tom"
+    assert answered.who == "alice"
     assert answered.answered_at is not None
     assert answered.shown == {"draft": "d"}
     timed_out = store.answer("r_1/edit/1", {"changed": False}, answered_at="2026-10-25T08:00:00+00:00")

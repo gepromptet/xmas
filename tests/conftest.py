@@ -505,4 +505,4 @@ requires_gateway = pytest.mark.skipif(
     not gateway_configured(),
     reason="set XMAS_BASE_URL and XMAS_API_KEY to run live gateway tests",
 )
-"""Skip marker for tests that need Tom's gateway. CI has no key, so these skip."""
+"""Skip marker for tests that need a live gateway. CI has no key, so these skip."""

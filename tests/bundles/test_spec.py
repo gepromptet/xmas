@@ -1893,17 +1893,17 @@ def test_a_human_asks_a_question_without_a_run() -> None:
 
 def test_an_answer_is_checked_and_completed() -> None:
     approve, question = approval_human(), approval_question()
-    answer = answer_value(question, {"approved": True, "who": "tom"}, now=LATER)
+    answer = answer_value(question, {"approved": True, "who": "alice"}, now=LATER)
     assert answer == {
         "approved": True,
         "option": "Ship Deck",
-        "who": "tom",
+        "who": "alice",
         "asked_at": NOW.isoformat(),
         "answered_at": LATER.isoformat(),
         "comment": None,
         "timed_out": False,
     }
-    assert answer_value(question, {"option": "Reject", "who": "tom"}, now=LATER)["approved"] is False
+    assert answer_value(question, {"option": "Reject", "who": "alice"}, now=LATER)["approved"] is False
     timed_out = answer_value(question, question.default or {}, now=LATER, timed_out=True)
     assert (timed_out["approved"], timed_out["option"], timed_out["who"], timed_out["timed_out"]) == (
         False, "Reject", None, True
@@ -1917,7 +1917,7 @@ def test_an_answer_is_checked_and_completed() -> None:
     with pytest.raises(
         ValueError, match="comment is a text, got 3; option 'Reject' is not the label of the choice, 'Ship Deck'"
     ):
-        answer_value(question, {"approved": True, "option": "Reject", "who": "tom", "comment": 3}, now=LATER)
+        answer_value(question, {"approved": True, "option": "Reject", "who": "alice", "comment": 3}, now=LATER)
 
 
 def test_options_come_from_the_labels_or_from_state() -> None:
@@ -1942,13 +1942,15 @@ def test_a_judge_and_an_edit_node_answer() -> None:
     duel = judge.ask({"a": "one", "b": "two"}, {}, run_id="r1", visit=2, now=NOW)
     assert duel.options == ("left", "right", "tie")
     assert duel.shown == {"left": "one", "right": "two"}
-    assert answer_value(duel, {"pick": "tie", "who": "tom", "comment": "both fine"}, now=NOW)["comment"] == "both fine"
+    assert (
+        answer_value(duel, {"pick": "tie", "who": "alice", "comment": "both fine"}, now=NOW)["comment"] == "both fine"
+    )
 
     edit = HumanNode("fix", "edit", ["draft"], {"answer": "fix", "value": "final"}, edits="draft")
     page = edit.ask({"draft": "Old title"}, {}, run_id="r1", visit=1, now=NOW)
-    changed = answer_value(page, {"value": "New title", "who": "tom"}, now=NOW)
-    same = answer_value(page, {"value": "Old title", "who": "tom"}, now=NOW)
-    kept = answer_value(page, {"who": "tom"}, now=NOW)
+    changed = answer_value(page, {"value": "New title", "who": "alice"}, now=NOW)
+    same = answer_value(page, {"value": "Old title", "who": "alice"}, now=NOW)
+    kept = answer_value(page, {"who": "alice"}, now=NOW)
     assert (changed["changed"], same["changed"], kept["changed"], "value" in kept) == (True, False, False, False)
     assert edit.state_writes(changed) == {
         "fix": {k: v for k, v in changed.items() if k != "value"},
@@ -1956,18 +1958,18 @@ def test_a_judge_and_an_edit_node_answer() -> None:
     }
     assert edit.state_writes(kept, "Old title")["final"] == "Old title"
     with pytest.raises(ValueError, match="changed is true, but the edited value is missing"):
-        answer_value(page, {"changed": True, "who": "tom"}, now=NOW)
+        answer_value(page, {"changed": True, "who": "alice"}, now=NOW)
     typed = edit.ask({"draft": "Old title"}, {"final": ValueType("text")}, run_id="r1", visit=1, now=NOW)
     assert (page.value_type, typed.value_type) == (None, "text")
     assert Question.from_dict({k: v for k, v in typed.to_dict().items() if k != "value_type"}).value_type is None
     with pytest.raises(ValueError, match="the edited value is not text: expected text, got dict"):
-        answer_value(typed, {"value": {"title": "New"}, "who": "tom"}, now=NOW)
+        answer_value(typed, {"value": {"title": "New"}, "who": "alice"}, now=NOW)
 
 
 def test_a_host_answered_at_is_a_zoned_time_not_before_the_question() -> None:
     """A host's answered_at is an ISO time with its zone, not before the question."""
     question = approval_question()
-    given_at = {"approved": True, "who": "tom", "answered_at": LATER.isoformat()}
+    given_at = {"approved": True, "who": "alice", "answered_at": LATER.isoformat()}
     assert answer_value(question, given_at, now=NOW)["answered_at"] == LATER.isoformat()
     for stamp, problem in (
         ("yesterday", "answered_at is an ISO time with its zone"),
@@ -1976,20 +1978,20 @@ def test_a_host_answered_at_is_a_zoned_time_not_before_the_question() -> None:
         ((NOW - timedelta(seconds=1)).isoformat(), "comes before the question was asked"),
     ):
         with pytest.raises(ValueError, match=problem):
-            answer_value(question, {"approved": True, "who": "tom", "answered_at": stamp}, now=LATER)
+            answer_value(question, {"approved": True, "who": "alice", "answered_at": stamp}, now=LATER)
     assert set(ANSWER_FIELDS) == set(FORMS)
 
 
 def test_an_optimizer_replays_recorded_answers_and_asks_nobody() -> None:
     question, asked = approval_question(), pick_question()
-    answer = answer_value(question, {"approved": True, "who": "tom"}, now=LATER)
+    answer = answer_value(question, {"approved": True, "who": "alice"}, now=LATER)
     timed_out = answer_value(question, question.default or {}, now=LATER, timed_out=True)
     record = AgentRecord(
         "approve", 0, "", "", {}, {}, kind="human", raw_response=json.dumps(answer), visit=1, wait_s=30.0
     )
     unanswered = AgentRecord("approve", 1, "", "", {}, {}, kind="human", raw_response=json.dumps(timed_out), visit=2)
     replay = ReplayAsker(Trace("q", "", (record, unanswered)))
-    given = {"approved": True, "option": "Ship Deck", "who": "tom", "comment": None}
+    given = {"approved": True, "option": "Ship Deck", "who": "alice", "comment": None}
     assert replay.ask(question) == given  # answered when asked again: the recorded time stays behind
     assert replay.ask(Question(**{**question.to_dict(), "visit": 2, "options": ("a", "b")})) is None  # a default
     assert replay.ask(asked) is None
@@ -1997,7 +1999,7 @@ def test_an_optimizer_replays_recorded_answers_and_asks_nobody() -> None:
 
 
 def test_records_events_and_health_carry_the_waits() -> None:
-    answer = answer_value(approval_question(), {"approved": True, "who": "tom"}, now=LATER)
+    answer = answer_value(approval_question(), {"approved": True, "who": "alice"}, now=LATER)
     record = AgentRecord(
         "approve", 0, "", "", {}, {}, kind="human", raw_response=json.dumps(answer), visit=1, wait_s=30.0
     )
