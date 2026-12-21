@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/gepromptet/xmas/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gepromptet/xmas/actions/workflows/ci.yml)
 
-**xmas** (**eXtreme Multi-Agentic Systems**) is a Python framework for building, running, and systematically optimizing multi-agent systems. Built on research in prompt and agentic optimization, xmas is aimed at replacing fragile hand-wired pipelines with multi-agent workflows that are verifiable before they run, bounded in cost while they execute, and end-to-end optimizable against your task metrics.
+**xmas** (**eXtreme Multi-Agentic Systems**) is a Python framework for building, running, and systematically optimizing multi-agent systems. Built on peer-reviewed research in prompt and agentic optimization, xmas is aimed at replacing fragile hand-wired pipelines with multi-agent workflows that are verifiable before they run, bounded in cost while they execute, and end-to-end optimizable against your task metrics.
 
 ## ✨ Features
 
@@ -67,6 +67,18 @@ print([(r.agent, r.kind) for r in trace.records])
 ```
 
 Runs are logged to `~/.local/share/xmas/runs.sqlite` by default; pass `store=":memory:"` or set `XMAS_RUNS=:memory:` to opt out.
+
+## 📦 Bundles (`.mas`)
+
+A `.mas` bundle is a portable, versionable snapshot of a system saved as a folder (`mas.save("team.mas")`) or a single zip archive (`zipped=True`). It stores the graph spec (`xmas.yaml`), callable references (`callables.yaml`), one plain-text Markdown file per prompt (`prompts/`), optional subsystems and warm-up examples, and an `xmas.lock` file containing SHA-256 checksums of every file and Python callable source.
+
+Bundles never contain endpoints, API keys, or run logs. Models and tool servers resolve at load time from your environment or config file. `MAS.load()` defaults to `trust=False` (accepting only already-imported `@tool` callables, with zip path and 64 MiB size guards), and `verify()` checks lock checksums (level 0), static wiring with no model calls (level 1), or warm-up examples under a budget (level 2). From the shell, `xmas check` loads a bundle and checks it with no model call, `xmas verify` runs these levels, and `xmas run` runs the system.
+
+## ❄️ Optimization
+
+`xmas` builds directly on peer-reviewed research in prompt optimization, credit attribution, and agentic systems ([EACL 2026](https://aclanthology.org/2026.eacl-demo.21/), [arXiv:2504.16005](https://arxiv.org/abs/2504.16005), [arXiv:2605.13295](https://arxiv.org/abs/2605.13295), [arXiv:2610.29292](https://arxiv.org/abs/2610.29292)).
+
+`MAS` subclasses `promptolution`'s `BasePredictor` and `MASTask` subclasses `BaseTask`, so single-agent systems work with any promptolution optimizer unchanged. For multi-agent systems, `xmas.optimizers` provides `CantanteOptimizer` with `ContrastiveAttributor` (from [CANTANTE](https://arxiv.org/abs/2605.13295)) to attribute task reward per agent and optimize all prompts jointly, and `EvolutionaryTopologyOptimizer` to search graph wiring within a `TopologyBudget` while respecting `frozen=True` nodes and static checks.
 
 ## 🔗 Links
 
