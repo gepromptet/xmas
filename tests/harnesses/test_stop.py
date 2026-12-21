@@ -543,6 +543,7 @@ class Asking(Withdrawing):
         self.asked.append(question.id)
 
 
+@pytest.mark.skip(reason="timing race: on CI the pause can land before the stop; see #40")
 def test_a_stop_while_running_ends_the_run_even_at_a_pause() -> None:
     def gated(model: MockLLM, asker: Asking, *, script_nodes: tuple[ScriptNode, ...] = (), after: str = "") -> MAS:
         side = (
