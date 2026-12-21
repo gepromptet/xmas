@@ -22,7 +22,7 @@ team.mas/
   xmas.yaml        # the wiring: inputs, outputs, nodes, edges, models by name
   callables.yaml   # where each function and tool lives, with typed reads and writes
   prompts/         # one plain-text file per prompt: writer.md, judge.md
-  boxes/           # each box's system, as a bundle of its own
+  subsystems/           # each subsystem's system, as a bundle of its own
   examples/        # warm-up cases for verify(), optional
   optimize.yaml    # what an optimizer may tune, optional
   xmas.lock        # checksums of every file and of each function's source
@@ -35,7 +35,7 @@ version: 2
 agents:
   - {name: writer, reads: [query, verdict], writes: {draft: text}}
   - {name: judge, reads: [query, draft, count_words], writes: {verdict: json}}
-steps:
+script_nodes:
   - {name: count, uses: count_words}
   - {name: publish, uses: publish}
   - {name: sorry, uses: apologize}
@@ -87,8 +87,8 @@ models:
   editor: {model: llama-3.1-70b, max_tokens: 2000, timeout_s: 120, temperature: 0.2}
 ```
 
-The parameters are `max_tokens`, `timeout_s`, `temperature`, `top_p`, `seed` and
-`reasoning_effort`. They apply to the models `MAS.load` builds.
+The parameters are `max_tokens`, `timeout_s`, `temperature`, `top_p`, `seed`, `reasoning_effort` and
+`system_prompt`. They apply to the models `MAS.load` builds.
 
 `xmas.lock` records the checksum of every other file and of each function's source, for
 `verify()` to compare. Saving again rewrites only the files whose content changed. A new
@@ -111,7 +111,7 @@ Any system's spec is plain data. `to_dict()` gives it, and `MAS.from_dict` rebui
 system with the same models and functions:
 
 ```python
-spec = mas.to_dict()  # version, agents, steps, edges, callables, prompts
+spec = mas.to_dict()  # version, agents, script nodes, edges, callables, prompts
 rebuilt = MAS.from_dict(spec, llm=llm, tools=[count_words, publish, apologize])
 print(rebuilt.describe()["id"] == mas.describe()["id"])  # True
 ```
@@ -139,7 +139,7 @@ runs and saves as before.
 - **1, dry:** the wiring check, every prompt rendered, every answer form compiled, every
   examples file read, and every model name looked up in the endpoint's catalogue. No
   model is called. This is the default level.
-- **2, warm-up:** the examples run under a small budget. A step must write exactly what
+- **2, warm-up:** the examples run under a small budget. A script node must write exactly what
   was recorded, and an agent's answer must pass its checks.
 
 `save_examples` records one case per node from a run. Here the loaded team runs once and
