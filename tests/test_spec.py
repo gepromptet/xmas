@@ -5,7 +5,7 @@ write the kinds it does. The human nodes example's human nodes and ``first of`` 
 problem of a human node and of a race, and a human node's questions and answers work without a run.
 
 These run on construction, serialization and ``describe()`` alone; running a
-typed system is tested in ``test_steps.py``, ``test_operators.py`` and
+typed system is tested in ``test_script_nodes.py``, ``test_operators.py`` and
 ``test_chains.py``.
 """
 

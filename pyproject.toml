@@ -234,7 +234,7 @@ ignore_names = [
   "attrs",        # HTMLParser.handle_starttag override (convert.py)
   "block_idx",    # promptolution evaluator override (optimization/broker.py)
   "new_versions", # langgraph BaseCheckpointSaver.put override (store.py)
-  "maybe",        # test tool whose signature is what the test inspects (test_media.py)
+  "maybe",        # test tool whose signature is what the test inspects (test_assets.py)
 ]
 
 # ---------------------------------------------------------------------------
