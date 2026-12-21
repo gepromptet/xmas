@@ -7,6 +7,8 @@ import json
 import logging
 import operator
 import sqlite3
+import stat
+import sys
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -193,6 +195,20 @@ def test_a_store_without_a_path_lives_in_memory() -> None:
     pause(store)
     assert resume(store)["answer"] == {"approved": True}
     assert store.get_tuple({"configurable": {"thread_id": "other"}}) is None
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX file modes")
+def test_a_new_store_is_readable_by_its_owner_only(tmp_path: Path) -> None:
+    tmp_path.chmod(0o755)
+    path = tmp_path / "share" / "xmas" / "runs.sqlite"
+    store = Store(path)
+    store.save_run("r1", "sys", "running")
+    assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
+    sidecars = [path.with_name(path.name + suffix) for suffix in ("-wal", "-shm")]
+    for file in (path, *sidecars):
+        assert stat.S_IMODE(file.stat().st_mode) == 0o600, file
+    store.close()
+    assert stat.S_IMODE(tmp_path.stat().st_mode) == 0o755
 
 
 def test_channel_versions_count_up_in_the_sqlite_saver_format() -> None:

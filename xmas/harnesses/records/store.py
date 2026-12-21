@@ -26,8 +26,10 @@ read xmas values the same way.
 
 from __future__ import annotations
 
+import contextlib
 import itertools
 import json
+import os
 import random
 import re
 import sqlite3
@@ -60,7 +62,6 @@ from xmas.media import Ref
 from xmas.topologies.nodes.human import Pause, Question
 
 if TYPE_CHECKING:
-    import os
     from collections.abc import Iterator, Mapping, Sequence
 
     from langchain_core.runnables import RunnableConfig
@@ -312,11 +313,17 @@ class Store(BaseCheckpointSaver[str]):
     """
 
     def __init__(self, path: str | os.PathLike[str] | None = None, *, serde: SerializerProtocol | None = None) -> None:
-        """Open the database file at ``path``, made with its folder if missing; in memory for ``None``, ``:memory:``."""
+        """Open the database file at ``path``, made with its folder if missing; in memory for ``None``, ``:memory:``.
+
+        A folder made here is ``0700`` and a file made here ``0600``, which
+        SQLite's ``-wal`` and ``-shm`` files take over; existing ones keep their mode.
+        """
         super().__init__(serde=serde or Serializer(allowed_msgpack_modules=XMAS_TYPES))
         self.path = Path(path).expanduser() if path is not None and str(path) != ":memory:" else None
         if self.path is not None:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            with contextlib.suppress(FileExistsError):
+                os.close(os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
         self.conn = sqlite3.connect(self.path or ":memory:", check_same_thread=False)
         self.closer = weakref.finalize(self, self.conn.close)
         self.lock = threading.Lock()

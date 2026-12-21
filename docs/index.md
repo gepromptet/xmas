@@ -20,6 +20,8 @@ the exact degenerate case, so promptolution's optimizers plug in unchanged.
 The guide grows one small system, page by page, from the quickstart in the
 [README](https://github.com/gepromptet/xmas#readme).
 
+Every run is logged to `~/.local/share/xmas/runs.sqlite` (or `$XDG_DATA_HOME/xmas/runs.sqlite`); to opt out, pass `store=":memory:"` to `MAS`, or set `XMAS_RUNS=:memory:` or `runs = ":memory:"` under `[store]` in the configuration file.
+
 - [Script nodes and values](guide/scripts-and-values.md): code between agents, and the check before any call.
 - [Answers with a shape](guide/answer-forms.md): JSON answers with fixed fields.
 - [Conditions and loops](guide/conditions-and-loops.md): `when`, `else`, `while`, `switch` and `on error` edges.
