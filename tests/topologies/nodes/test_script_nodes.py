@@ -62,7 +62,7 @@ def planned_note(**kwargs: Any) -> tuple[MAS, MockLLM]:
     return mas, llm
 
 
-def test_a_step_runs_between_agents_with_typed_values() -> None:
+def test_a_script_node_runs_between_agents_with_typed_values() -> None:
     mas, llm = planned_note()
     assert count_points.reads == {"plan": JSON}
     assert count_points.writes == {"counts": JSON}
@@ -75,22 +75,22 @@ def test_a_step_runs_between_agents_with_typed_values() -> None:
         ("writer", "agent"),
     ]
     assert llm.calls == [f"Plan a note on cats.\n\n{FORMAT}", f"Write about {PLAN_TEXT} using {COUNTS_TEXT}."]
-    planner, step, writer = trace.records
+    planner, script_record, writer = trace.records
     assert planner.outputs == {"plan": PLAN_TEXT}
     assert planner.raw_response.startswith("```json")
-    assert step.prompt == step.rendered_prompt == ""
-    assert step.inputs == {"plan": PLAN_TEXT}
-    assert step.outputs == {"counts": COUNTS_TEXT}
-    assert step.raw_response == COUNTS_TEXT
-    assert step.model is None
-    assert step.cost_usd == 0.0
-    assert step.latency_s is not None
+    assert script_record.prompt == script_record.rendered_prompt == ""
+    assert script_record.inputs == {"plan": PLAN_TEXT}
+    assert script_record.outputs == {"counts": COUNTS_TEXT}
+    assert script_record.raw_response == COUNTS_TEXT
+    assert script_record.model is None
+    assert script_record.cost_usd == 0.0
+    assert script_record.latency_s is not None
     assert writer.inputs == {"plan": PLAN_TEXT, "counts": COUNTS_TEXT}
     assert trace.output == "A note."
     assert trace.to_dict()["records"][1]["kind"] == "script"
 
 
-def test_a_step_spends_no_model_call() -> None:
+def test_a_script_node_spends_no_model_call() -> None:
     """With one call allowed, the script node still runs, and the writer is refused."""
     limited, _ = planned_note(budget=Budget(max_calls=1))
     failed = limited.run("cats")
@@ -99,12 +99,12 @@ def test_a_step_spends_no_model_call() -> None:
 
 
 def test_a_system_whose_inputs_are_not_a_query_does_not_run_on_one() -> None:
-    boxed, _ = planned_note(inputs={"query": TEXT, "style": TEXT})
+    typed, _ = planned_note(inputs={"query": TEXT, "style": TEXT})
     with pytest.raises(ValueError, match=r"only runs on one text query; use it as a subsystem\."):
-        boxed.run("cats")
+        typed.run("cats")
 
 
-def test_one_callable_is_a_tool_and_a_step() -> None:
+def test_one_callable_is_a_tool_and_a_script_node() -> None:
     llm = MockLLM(turns=[("", [req("shout", '{"text": "hi"}')]), ("said hi", [])])
     writer = Agent("writer", "Greet {query}.", output="draft", tools=["shout"])
     loud = ScriptNode("loud", "shout", reads={"text": "draft"}, writes={"shout": "loud"})
@@ -115,9 +115,13 @@ def test_one_callable_is_a_tool_and_a_step() -> None:
 
     trace = mas.run("Tom")
     assert trace.error is None
-    called, stepped = trace.records
+    called, script_record = trace.records
     assert called.tool_calls == (ToolCall("shout", {"text": "hi"}, "HI!"),)
-    assert (stepped.kind, stepped.inputs, stepped.outputs) == ("script", {"draft": "said hi"}, {"loud": "SAID HI!"})
+    assert (script_record.kind, script_record.inputs, script_record.outputs) == (
+        "script",
+        {"draft": "said hi"},
+        {"loud": "SAID HI!"},
+    )
     assert trace.output == "SAID HI!"
 
 
@@ -213,7 +217,7 @@ def test_a_tool_agent_answers_outside_the_form_and_gets_one_more_turn() -> None:
     assert re.fullmatch(r"BadFormat: Bad format from 'judge': <root>: .+; after the retry: <root>: .+", again.error)
 
 
-def test_a_step_costs_nothing() -> None:
+def test_a_script_node_costs_nothing() -> None:
     loud = Agent("writer", "Write {query}", output="draft")
     mas = MAS(
         [loud],

@@ -171,11 +171,11 @@ def test_mas_stop_keeps_cut_records_and_one_event() -> None:
     assert [(event.node, event.reason) for event in events if event.kind == "stop"] == [("", "Tom pressed Stop")]
     cut = {(record.agent, record.item): record for record in trace.records if record.error_kind is ErrorKind.STOPPED}
     assert sorted(cut) == [("boxed", None), *[("drafter", item) for item in range(4)], ("noter", None)]
-    noter, boxed = cut["noter", None], cut["boxed", None]
+    noter, subsystem = cut["noter", None], cut["boxed", None]
     assert (noter.raw_response, noter.cost_usd, noter.tokens) == ("half", CUT.cost_usd, CUT.tokens)
     assert noter.error == "Stopped: Tom pressed Stop"
-    assert boxed.inner is not None
-    assert [(record.agent, record.raw_response) for record in boxed.inner.records] == [("inner", "half")]
+    assert subsystem.inner is not None
+    assert [(record.agent, record.raw_response) for record in subsystem.inner.records] == [("inner", "half")]
     ended = sorted(event.node for event in events if event.kind == "end" and event.status == "stopped")
     assert ended == ["boxed", "drafter", "drafter", "drafter", "drafter", "inner", "noter"]
     assert mas.stop("turn-7") is False  # ended: no longer running
@@ -733,11 +733,11 @@ def test_the_first_of_a_race_writes() -> None:
     assert [r.agent for r in trace.records].count("polish") == 1
 
     # a script node contestant cannot be cut: it is waited for, and its writes are dropped
-    stepped = racing(
+    with_script_node = racing(
         PollingLLM(lambda prompt: SECONDS[prompt.split()[0]]),
         careful=ScriptNode("careful", "slow", writes={"slow": "notes"}),
     )
-    trace = stepped.run_state({"query": "q"})
+    trace = with_script_node.run_state({"query": "q"})
     by = {record.agent: record for record in trace.records}
     assert trace.outputs == {"final": "done"}
     assert by["careful"].lost

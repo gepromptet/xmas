@@ -567,7 +567,7 @@ def test_a_graph_signal_in_a_local_tool_is_not_wrapped() -> None:
     assert not isinstance(raised.value, XmasError)
 
 
-def test_a_step_writes_media_as_stored_refs(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_a_script_node_writes_media_as_stored_refs(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("XMAS_STORE", str(tmp_path / "store"))
     drawn = tmp_path / "slide.png"
 

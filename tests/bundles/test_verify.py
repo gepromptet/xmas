@@ -325,7 +325,7 @@ def test_level_2_node_cases(tmp_path: Path) -> None:
     inner = MAS(
         [Agent("cutter", "Cut {page}", output="short", inputs=["page"])], inputs={"page": "text"}, llm=MockLLM()
     )
-    boxed = MAS(
+    with_subsystem = MAS(
         [Agent("writer", "Write about {query}", output="draft")],
         [("writer", "shorten")],
         subsystem_nodes=[SubsystemNode("shorten", inner, reads={"page": "draft"}, writes={"short": "short"})],
@@ -334,12 +334,12 @@ def test_level_2_node_cases(tmp_path: Path) -> None:
     with pytest.raises(
         ValueError, match="node 'cutter' sits inside subsystem 'shorten': give the example to the subsystem's system"
     ):
-        run_node(boxed, "cutter", {"page": "x"})
-    whole = run_node(boxed, "shorten", {"draft": "A draft."})  # the subsystem itself is one node
+        run_node(with_subsystem, "cutter", {"page": "x"})
+    whole = run_node(with_subsystem, "shorten", {"draft": "A draft."})  # the subsystem itself is one node
     assert whole.outputs == {"short": "echo:Cut A draft."}
     assert whole.records[0].kind == "subsystem"
     with pytest.raises(ValueError, match=r"'nobody' is no node of the system; its nodes: \['shorten', 'writer'\]"):
-        run_node(boxed, "nobody", {})
+        run_node(with_subsystem, "nobody", {})
     asked = gated()
     with pytest.raises(ValueError, match="'approve' is a human node: it asks a person and takes no example"):
         run_node(asked, "approve", {"draft": "x"})

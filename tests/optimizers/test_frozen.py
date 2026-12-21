@@ -54,7 +54,7 @@ def test_frozen_is_left_out_when_unset_and_changes_the_id_but_not_the_structure(
     assert unfrozen.describe()["id"] != frozen.describe()["id"]
 
 
-def test_a_frozen_agent_is_no_optimizer_target_and_makes_the_system_version_2() -> None:
+def test_a_frozen_agent_is_no_optimizer_target_and_makes_the_system_typed() -> None:
     mas = MAS([Agent("a", "A {query}", "x"), Agent("b", "B {x}", "y", ["x"], frozen=True)], [("a", "b")], llm=MockLLM())
     assert mas.version == 2
     assert movable_agents(mas) == ["a"]

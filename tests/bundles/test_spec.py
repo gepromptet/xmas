@@ -167,8 +167,12 @@ def test_the_worked_example_round_trips() -> None:
     assert renamed.to_dict() == {"name": "count", "uses": "count_words", "writes": {"counts": "tally"}}
     assert mas.health == HealthSettings(length_factor=4)
     assert mas.while_edges == (("judge", "writer"),)
-    box = mas.subsystem_nodes["shorten"]
-    assert (box.reads, box.writes, list(box.system.agents)) == ({"page": "draft"}, {"short": "draft"}, ["cutter"])
+    subsystem = mas.subsystem_nodes["shorten"]
+    assert (subsystem.reads, subsystem.writes, list(subsystem.system.agents)) == (
+        {"page": "draft"},
+        {"short": "draft"},
+        ["cutter"],
+    )
     assert mas.edges[0] == Edge("writer", "count")
     assert mas.edges[3] == Edge("judge", "publish", EdgeKind.SWITCH, switch="verdict.action", case="publish")
     assert mas.edges[-1] == Edge("count", "apology", EdgeKind.ERROR, errors=("timeout", "outage"))
@@ -228,7 +232,7 @@ def test_a_callable_only_an_edge_condition_calls_counts_as_used() -> None:
     assert MAS.from_dict(spec, llm=MockLLM(turns=[]), tools=[is_long]).to_dict() == spec
 
 
-def test_a_version_2_system_is_not_saved_as_one_yaml_file(tmp_path: Path) -> None:
+def test_a_typed_system_is_not_saved_as_one_yaml_file(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match=r"\.mas bundle"):
         load(example()).to_yaml(tmp_path / "v2.yaml")
 
@@ -252,16 +256,16 @@ def test_the_edge_grammar_parses_and_dumps_back_as_written() -> None:
     assert dump_edges(parse_edges(["a -> b -> c", "a -> c"])) == ["a -> b -> c", "a -> c"]  # two chains
 
 
-def test_a_version_1_system_has_no_version_2_parts() -> None:
-    v1 = MAS(
+def test_a_plain_system_has_no_typed_parts() -> None:
+    plain = MAS(
         [Agent("solver", "Solve {query}", "answer"), Agent("checker", "Check {answer}", "verdict", inputs=["answer"])],
         [(START, "solver"), ("solver", "checker"), ("checker", "solver"), ("checker", END)],
         llm=MockLLM(),
     )
-    assert (v1.version, v1.script_nodes, v1.info) == (1, {}, None)
-    assert v1.copy().structure == v1.structure
+    assert (plain.version, plain.script_nodes, plain.info) == (1, {}, None)
+    assert plain.copy().structure == plain.structure
 
-    described = v1.describe()  # its marker loop is a loop edge
+    described = plain.describe()  # its marker loop is a loop edge
     assert json.loads(json.dumps(described)) == described
     assert described["version"] == 1
     loop = {"from": "checker", "to": "solver", "kind": "loop", "when": "<continue> in output", "max_visits": 3}
@@ -270,10 +274,10 @@ def test_a_version_1_system_has_no_version_2_parts() -> None:
 
 
 EXAMPLE_DATA = example()
-AGENTS, STEPS, EDGES = EXAMPLE_DATA["agents"], EXAMPLE_DATA["script_nodes"], EXAMPLE_DATA["edges"]
+AGENTS, SCRIPT_NODES, EDGES = EXAMPLE_DATA["agents"], EXAMPLE_DATA["script_nodes"], EXAMPLE_DATA["edges"]
 PROMPTS, CALLABLES = EXAMPLE_DATA["prompts"], EXAMPLE_DATA["callables"]
 WRITER, JUDGE = AGENTS
-COUNT, PUBLISH, APOLOGY = STEPS
+COUNT, PUBLISH, APOLOGY = SCRIPT_NODES
 
 
 @pytest.mark.parametrize(
@@ -308,7 +312,7 @@ COUNT, PUBLISH, APOLOGY = STEPS
         ),
         pytest.param(
             {
-                "script_nodes": [*STEPS, {"name": "echo", "uses": "repeat", "reads": {"times": "draft"}}],
+                "script_nodes": [*SCRIPT_NODES, {"name": "echo", "uses": "repeat", "reads": {"times": "draft"}}],
                 "edges": [*EDGES, "publish -> echo"],
             },
             [r"script node 'echo' passes text 'draft' to parameter 'times' \(integer\)"],
@@ -530,7 +534,7 @@ def test_describe_is_plain_data_that_names_every_node_and_edge() -> None:
     assert described["id"].startswith("sha256:")
     assert len(described["id"]) == 71
 
-    writer, count, judge, box, publish, apology = described["nodes"]
+    writer, count, judge, subsystem, publish, apology = described["nodes"]
     assert writer == {
         "name": "writer",
         "kind": "agent",
@@ -557,11 +561,11 @@ def test_describe_is_plain_data_that_names_every_node_and_edge() -> None:
         "frozen": True,
         "schema": JUDGE["schema"],
     }
-    assert (box["name"], box["kind"]) == ("shorten", "subsystem")
-    assert (box["reads"], box["writes"]) == ({"draft": "text"}, {"draft": "text"})
-    assert box["system"] == mas.subsystem_nodes["shorten"].system.describe()
-    assert box["system"]["inputs"] == {"page": "text"}
-    assert box["system"]["nodes"][0]["name"] == "cutter"
+    assert (subsystem["name"], subsystem["kind"]) == ("shorten", "subsystem")
+    assert (subsystem["reads"], subsystem["writes"]) == ({"draft": "text"}, {"draft": "text"})
+    assert subsystem["system"] == mas.subsystem_nodes["shorten"].system.describe()
+    assert subsystem["system"]["inputs"] == {"page": "text"}
+    assert subsystem["system"]["nodes"][0]["name"] == "cutter"
     assert [(node["name"], node["kind"]) for node in (publish, apology)] == [
         ("publish", "script"),
         ("apology", "script"),
@@ -594,15 +598,15 @@ def test_the_describe_id_follows_wiring_and_frozen_but_not_prompts() -> None:
     assert attached_judge["nodes"][2]["frozen"] is False
 
 
-def test_a_box_maps_its_inner_inputs_and_never_contains_itself() -> None:
+def test_a_subsystem_maps_its_inner_inputs_and_never_contains_itself() -> None:
     data = example()
     with pytest.raises(ValueError, match=r"reads must map exactly the inner inputs \['page'\], got \['text'\]"):
         load({**data, "subsystem_nodes": [{**data["subsystem_nodes"][0], "reads": {"text": "draft"}}]})
     with pytest.raises(ValueError, match=r"writes must map inner writes, some of \['short'\], got \['long'\]"):
         load({**data, "subsystem_nodes": [{**data["subsystem_nodes"][0], "writes": {"long": "draft"}}]})
-    v1 = MAS([Agent("a", "Do {query}", "x")], llm=MockLLM())
+    plain = MAS([Agent("a", "Do {query}", "x")], llm=MockLLM())
     with pytest.raises(ValueError, match="the system in a subsystem must be typed"):
-        SubsystemNode("old", v1, {"query": "query"}, {"x": "x"})
+        SubsystemNode("old", plain, {"query": "query"}, {"x": "x"})
 
     mas = load(data)
     inner = mas.subsystem_nodes["shorten"].system
@@ -821,7 +825,7 @@ def over(path: str, key: str | None = None) -> dict[str, Any]:
     )
 
 
-def boxed_chain() -> MAS:
+def chain_in_subsystem() -> MAS:
     """A chain whose one node is a subsystem holding a chain of its own."""
     inner = chain_of("page in plan.slides")
     return MAS(
@@ -858,7 +862,9 @@ def small(**settings: Any) -> MAS:
             id="an error edge leaving",
         ),
         pytest.param(
-            boxed_chain, r"chain 'pages': subsystem 'pages' holds a for each chain; chains do not nest", id="nested"
+            chain_in_subsystem,
+            r"chain 'pages': subsystem 'pages' holds a for each chain; chains do not nest",
+            id="nested",
         ),
         pytest.param(
             lambda: load_deck(deck(inputs={"plan": "json", "house": "text", "page": "json"})),
@@ -981,11 +987,11 @@ def test_agent_read_maps_and_dicts() -> None:
         Agent.from_dict({**data, "reads": {"slide": "page"}})
     with pytest.raises(ValueError, match="'inputs' to be a list of strings or a map of names to names"):
         Agent.from_dict({**data, "inputs": {"slide": 3}})
-    v1 = Agent("solver", "Solve {query}", "answer")
-    assert list(v1.to_dict()) == ["name", "prompt", "inputs", "output", "tools", "model"]
-    v1.inputs = ["query", "hint"]
-    assert v1.reads == {"query": "query", "hint": "hint"}
-    assert not v1.renamed
+    plain = Agent("solver", "Solve {query}", "answer")
+    assert list(plain.to_dict()) == ["name", "prompt", "inputs", "output", "tools", "model"]
+    plain.inputs = ["query", "hint"]
+    assert plain.reads == {"query": "query", "hint": "hint"}
+    assert not plain.renamed
 
     # A renamed read makes a system typed; a placeholder outside the map is a problem.
     reader = Agent("reader", "Read {text}", "said", inputs={"text": "query"})
@@ -1433,7 +1439,7 @@ def test_humans_and_races_round_trip() -> None:
     assert held.checked().chains["drafter"].system.runs() is store  # a chain's items keep the outer runs
 
 
-def test_a_human_makes_a_system_version_2() -> None:
+def test_a_human_makes_a_system_typed() -> None:
     gate = HumanNode("approve", "approve", ["draft"], "approval", question="Ship this? {draft}")
     writer = Agent("writer", "Write {query}", "draft")
     mas = MAS([writer], human_nodes=[gate], edges=[("writer", "approve")], llm=MockLLM())

@@ -174,7 +174,7 @@ ban-relative-imports = "parents"
 ]
 # These two mirror documentation code blocks line for line, prints and output comments included.
 "tests/test_docs_guide.py" = ["T201", "ERA001"]
-"tests/test_readme_v2.py" = ["T201", "ERA001"]
+"tests/test_readme.py" = ["T201", "ERA001"]
 # The command line talks to its user through stdout.
 "xmas/cli.py" = ["T201"]
 # xmas.harnesses.records.trace is public API and always imported qualified, so it never hides the stdlib trace.

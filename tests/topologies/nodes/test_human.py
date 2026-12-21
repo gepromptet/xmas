@@ -269,7 +269,7 @@ def test_pauses_inside_chain_items() -> None:
     assert [(r.agent, r.item_key) for r in done.records] == [("drafter", "a"), ("fix", "a"), ("confirm", "a")]
 
 
-def boxed_inner(*, confirm: bool = False) -> MAS:
+def inner_review(*, confirm: bool = False) -> MAS:
     """The subsystem's system: writer -> approve [-> confirm]."""
     agents = [Agent("writer", "Write {topic}", "draft", ["topic"])]
     human_nodes, edges = [gate()], [("writer", "approve")]
@@ -280,11 +280,11 @@ def boxed_inner(*, confirm: bool = False) -> MAS:
     return people(agents, edges, human_nodes, inputs={"topic": "text"}, llm=llm)
 
 
-def test_pauses_inside_boxes() -> None:
-    box = SubsystemNode("review", boxed_inner(), reads={"topic": "query"}, writes={"approval": "approval"})
+def test_pauses_inside_subsystems() -> None:
+    subsystem = SubsystemNode("review", inner_review(), reads={"topic": "query"}, writes={"approval": "approval"})
     side = Agent("side", "Side {query}", "aside")
     mas = people(
-        [side], subsystem_nodes=[box], outputs={"approval": "json", "aside": "text"}, llm=MockLLM(lambda p: "s")
+        [side], subsystem_nodes=[subsystem], outputs={"approval": "json", "aside": "text"}, llm=MockLLM(lambda p: "s")
     )
     paused = run(mas, {"query": "q"}, "n1")
     assert open_ids(paused) == ["n1/review/1/approve/1"]
@@ -301,7 +301,7 @@ def test_pauses_inside_boxes() -> None:
 
     # A second human inside the subsystem pauses it again.
     twice = SubsystemNode(
-        "review", boxed_inner(confirm=True), reads={"topic": "query"}, writes={"confirmed": "confirmed"}
+        "review", inner_review(confirm=True), reads={"topic": "query"}, writes={"confirmed": "confirmed"}
     )
     mas = people([], subsystem_nodes=[twice], outputs={"confirmed": "json"})
     run(mas, {"query": "q"}, "b4")
@@ -313,9 +313,15 @@ def test_pauses_inside_boxes() -> None:
 
     # A subsystem in a chain item.
     each = {"review": "page in pages"}
-    box_in = SubsystemNode("review", boxed_inner(), reads={"topic": "page"}, writes={"approval": "approval"})
+    subsystem_in_chain = SubsystemNode(
+        "review", inner_review(), reads={"topic": "page"}, writes={"approval": "approval"}
+    )
     chain = people(
-        [], subsystem_nodes=[box_in], each=each, inputs={"pages": "list of text"}, outputs={"approval": "list of json"}
+        [],
+        subsystem_nodes=[subsystem_in_chain],
+        each=each,
+        inputs={"pages": "list of text"},
+        outputs={"approval": "list of json"},
     )
     paused = run(chain, {"pages": ["x", "y"]}, "n2")
     assert sorted(open_ids(paused)) == ["n2/review/1/approve/0/1", "n2/review/1/approve/1/1"]  # subsystem visit, item
@@ -326,7 +332,9 @@ def test_pauses_inside_boxes() -> None:
     again = Agent("again", "Again {approval}", "verdict", ["approval"], output_type="json")
     loop = Edge("again", "review", EdgeKind.WHILE, when="not approval.approved", max_visits=2)
     edges: list[tuple[str, str] | Edge] = [("review", "again"), loop, Edge("again", END, EdgeKind.ELSE)]
-    looped = people([again], edges, subsystem_nodes=[box], llm=MockLLM(lambda p: "{}"), outputs={"verdict": "json"})
+    looped = people(
+        [again], edges, subsystem_nodes=[subsystem], llm=MockLLM(lambda p: "{}"), outputs={"verdict": "json"}
+    )
     paused = run(looped, {"query": "q"}, "n3")
     assert open_ids(paused) == ["n3/review/1/approve/1"]
     second = resume(looped, "n3", {"n3/review/1/approve/1": {"approved": False, **TOM}})
@@ -620,13 +628,13 @@ def test_checkpoints_hold_xmas_types(
         llm=llm,
         tools=[look],
     )
-    box = SubsystemNode("review", inner, reads={"query": "query"}, writes={"approval": "approval"})
+    subsystem = SubsystemNode("review", inner, reads={"query": "query"}, writes={"approval": "approval"})
     path = tmp_path / "runs.db"
     with caplog.at_level(logging.DEBUG):
-        mas = people([], subsystem_nodes=[box], store=Store(path), outputs={"approval": "json"})
+        mas = people([], subsystem_nodes=[subsystem], store=Store(path), outputs={"approval": "json"})
         paused = run(mas, {"query": "q"}, "x1")
         assert open_ids(paused) == ["x1/review/1/approve/1"]
-        again = people([], subsystem_nodes=[box], store=Store(path), outputs={"approval": "json"})
+        again = people([], subsystem_nodes=[subsystem], store=Store(path), outputs={"approval": "json"})
         done = resume(again, "x1", {"x1/review/1/approve/1": {"approved": True, **TOM}})
     inner_trace = cast("Any", done["review"][0].inner)
     (found,) = inner_trace["finder"]

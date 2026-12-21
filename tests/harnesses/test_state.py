@@ -72,21 +72,21 @@ def test_run_state_checks_inputs_and_returns_outputs() -> None:
     assert failed.outputs == {}
 
     # a plain system: text values, a preset beside the query; equal to run(query) record for record
-    v1 = MAS([Agent("a", "Answer {query} {style}", "answer", ["query", "style"])], llm=MockLLM())
-    plain = v1.run_state({"query": "cats"})
-    assert plain.records == v1.run("cats").records
+    plain_system = MAS([Agent("a", "Answer {query} {style}", "answer", ["query", "style"])], llm=MockLLM())
+    plain = plain_system.run_state({"query": "cats"})
+    assert plain.records == plain_system.run("cats").records
     assert plain.query == "cats"
     assert plain.run_id is None
     assert plain.graph_id is None
     assert plain.records[0].visit is None
-    assert v1.run_state({"query": "cats", "style": "tersely"}).output == "echo:Answer cats tersely"
-    assert v1("cats") == "echo:Answer cats "
+    assert plain_system.run_state({"query": "cats", "style": "tersely"}).output == "echo:Answer cats tersely"
+    assert plain_system("cats") == "echo:Answer cats "
     with pytest.raises(ValueError, match="'query' is not text"):
-        v1.run_state({"query": 3})
+        plain_system.run_state({"query": 3})
 
     # a subsystem's inner trace is no run of its own
     inner = MAS([Agent("cut", "Cut {page}", "short", ["page"])], inputs={"page": "text"}, llm=MockLLM())
-    boxed = MAS(
+    with_subsystem = MAS(
         [],
         [("summarize", "fin")],
         subsystem_nodes=[SubsystemNode("summarize", inner, reads={"page": "query"}, writes={"short": "short"})],
@@ -94,7 +94,7 @@ def test_run_state_checks_inputs_and_returns_outputs() -> None:
         tools=[shout],
         llm=inner.llm,
     )
-    outer: Any = boxed.run("cats")
+    outer: Any = with_subsystem.run("cats")
     assert outer.run_id is not None
     assert outer.records[0].inner.run_id is None
 
@@ -336,7 +336,7 @@ def test_a_painting_model_keeps_its_picture_in_the_store() -> None:
     assert painted.to_dict()["outputs"] == {"picture": picture.to_dict()}
 
 
-def test_a_step_returning_a_path_writes_a_stored_ref(png: Path) -> None:
+def test_a_script_node_returning_a_path_writes_a_stored_ref(png: Path) -> None:
     @tool(writes={"png": "image"})
     def draw(query: str) -> Image:
         """Draw a page to the same file every time."""

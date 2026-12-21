@@ -307,7 +307,7 @@ class Offered(ToolSource):
         return "page"
 
 
-def test_boxes_nest_and_mcp_names_its_server(tmp_path: Path) -> None:
+def test_subsystems_nest_and_mcp_names_its_server(tmp_path: Path) -> None:
     made = example_mas()
     path = made.save(tmp_path / "example.mas")
     names = sorted(read(path))
@@ -357,7 +357,7 @@ def test_a_named_server_is_built_from_the_configuration(tmp_path: Path, monkeypa
         MAS.load(path, llms=llms, config=NO_CATALOGUE)
 
 
-def test_box_paths_and_server_addresses_are_refused(tmp_path: Path) -> None:
+def test_subsystem_paths_and_server_addresses_are_refused(tmp_path: Path) -> None:
     made = example_mas()
     path = made.save(tmp_path / "example.mas")
     wiring = yaml.safe_load((path / "xmas.yaml").read_text(encoding="utf-8"))
@@ -392,17 +392,17 @@ def test_mcp_tools_have_a_name_and_not_an_address() -> None:
         MCPTools("https://tools.example.com/mcp", "k", name="https://tools.example.com")
 
 
-def test_a_box_runs_on_its_own_default_model(tmp_path: Path) -> None:
+def test_a_subsystem_runs_on_its_own_default_model(tmp_path: Path) -> None:
     made = example_mas()
     llms: dict[str, BaseLLM] = {"text-model": MockLLM(turns=[])}
     spec: dict[str, Any] = made.to_dict() | {"default_model": "text-model"}
     spec["subsystem_nodes"][0]["system"]["default_model"] = "cut-model"
     two = MAS.from_dict(spec, llms=llms, tools=[*conftest_tools(), RemoteTools()])
-    boxed = MAS.load(two.save(tmp_path / "two.mas"), tools=[RemoteTools()], config=NO_CATALOGUE)
-    inner = boxed.subsystem_nodes["shorten"].system
-    built = {name: llm.model for name, llm in boxed.llms.items() if isinstance(llm, Unconfigured)}
+    with_subsystem = MAS.load(two.save(tmp_path / "two.mas"), tools=[RemoteTools()], config=NO_CATALOGUE)
+    inner = with_subsystem.subsystem_nodes["shorten"].system
+    built = {name: llm.model for name, llm in with_subsystem.llms.items() if isinstance(llm, Unconfigured)}
     assert built == {"text-model": "text-model", "cut-model": "cut-model"}  # the subsystem's own default is built
-    assert inner.resolve_llm(inner.agents["cutter"]) is boxed.llms["cut-model"]  # and the subsystem runs on it
+    assert inner.resolve_llm(inner.agents["cutter"]) is with_subsystem.llms["cut-model"]  # and the subsystem runs on it
 
 
 class OfflineMCP(MCPTools):
@@ -432,7 +432,7 @@ def test_no_url_or_key_in_any_bundle_file(tmp_path: Path) -> None:
                 assert word not in data, (path.name, name, word)
 
 
-def test_version_1_and_the_one_agent_case(tmp_path: Path) -> None:
+def test_plain_and_the_one_agent_case(tmp_path: Path) -> None:
     def solver_llm() -> MockLLM:
         return MockLLM(lambda prompt: f"solved {len(prompt)}")
 
@@ -524,7 +524,7 @@ def test_optimize_yaml_is_checked(optimize: str, message: str) -> None:
     assert mas_bundle.read_optimize({}) == mas_bundle.read_optimize({"optimize.yaml": b""}) == {}
 
 
-STEPS_MODULE = '''
+SCRIPTS_MODULE = '''
 from xmas.harnesses.tools import tool
 
 
@@ -539,7 +539,7 @@ def pad(text: str, width: int) -> str:
     return text.ljust(width, ".")
 '''
 
-STEPS_BUNDLE = {
+SCRIPT_NODES_BUNDLE = {
     "xmas.yaml": """\
 version: 2
 outputs: {padded: text}
@@ -560,18 +560,18 @@ pad:   # padded to ten
 }
 
 
-def steps_bundle(root: Path, monkeypatch: pytest.MonkeyPatch, callables: str | None = None) -> Path:
-    (root / "stepsmod.py").write_text(STEPS_MODULE, encoding="utf-8")
+def script_nodes_bundle(root: Path, monkeypatch: pytest.MonkeyPatch, callables: str | None = None) -> Path:
+    (root / "stepsmod.py").write_text(SCRIPTS_MODULE, encoding="utf-8")
     monkeypatch.syspath_prepend(str(root))
     path = root / "script_nodes.mas"
     path.mkdir(exist_ok=True)
-    (path / "xmas.yaml").write_text(STEPS_BUNDLE["xmas.yaml"], encoding="utf-8")
-    (path / "callables.yaml").write_text(callables or STEPS_BUNDLE["callables.yaml"], encoding="utf-8")
+    (path / "xmas.yaml").write_text(SCRIPT_NODES_BUNDLE["xmas.yaml"], encoding="utf-8")
+    (path / "callables.yaml").write_text(callables or SCRIPT_NODES_BUNDLE["callables.yaml"], encoding="utf-8")
     return path
 
 
 def test_callables_load_by_import_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    path = steps_bundle(tmp_path, monkeypatch)
+    path = script_nodes_bundle(tmp_path, monkeypatch)
     monkeypatch.delitem(sys.modules, "stepsmod", raising=False)
     with pytest.raises(ValueError, match=r"'stepsmod:shout' is in a module not imported yet; .*trust=True"):
         MAS.load(path, config=NO_CATALOGUE)  # an untrusted bundle imports nothing
@@ -587,7 +587,7 @@ def test_callables_load_by_import_path(tmp_path: Path, monkeypatch: pytest.Monke
     )
     with pytest.raises(ValueError, match=r"'os:system' is not a tool made with @tool"):
         MAS.load(path, config=NO_CATALOGUE)
-    path = steps_bundle(tmp_path, monkeypatch)
+    path = script_nodes_bundle(tmp_path, monkeypatch)
     item, _ = mas.resolve_callable(mas.script_nodes["wide"])
     assert (item.params, sorted(item.reads), item(text="a")) == ({"width": 10}, ["text"], "a.........")
     assert mas.to_dict()["callables"]["pad"]["params"] == {"width": 10}
@@ -601,37 +601,40 @@ def test_callables_load_by_import_path(tmp_path: Path, monkeypatch: pytest.Monke
     supplied = MAS.load(path, tools=[quiet], config=NO_CATALOGUE, trust=True)
     assert supplied.run_state({"query": "Hi"}).outputs == {"padded": "hi........"}
 
-    mismatch = STEPS_BUNDLE["callables.yaml"].replace(
+    mismatch = SCRIPT_NODES_BUNDLE["callables.yaml"].replace(
         "reads: {text: text}, writes: {shout", "reads: {text: json}, writes: {shout"
     )
-    steps_bundle(tmp_path, monkeypatch, mismatch)
+    script_nodes_bundle(tmp_path, monkeypatch, mismatch)
     with pytest.raises(ValueError, match=r"callable 'shout' reads {'text': 'json'} in the spec"):
         MAS.load(path, config=NO_CATALOGUE, trust=True)
     for callables, message in [
         (
-            STEPS_BUNDLE["callables.yaml"] + "  note: wraps the old pad\n",
+            SCRIPT_NODES_BUNDLE["callables.yaml"] + "  note: wraps the old pad\n",
             "unknown keys \\['note'\\].*use a YAML comment",
         ),
         (
-            STEPS_BUNDLE["callables.yaml"].replace("stepsmod:shout", "stepsmod:yell"),
+            SCRIPT_NODES_BUNDLE["callables.yaml"].replace("stepsmod:shout", "stepsmod:yell"),
             "'stepsmod:yell' cannot be imported",
         ),
         (
-            STEPS_BUNDLE["callables.yaml"].replace("'stepsmod:shout'", "stepsmod"),
+            SCRIPT_NODES_BUNDLE["callables.yaml"].replace("'stepsmod:shout'", "stepsmod"),
             "needs import: 'package.module:function'",
         ),
-        (STEPS_BUNDLE["callables.yaml"].replace("{width: 10}", "{height: 10}"), r"has no parameters \['height'\]"),
         (
-            STEPS_BUNDLE["callables.yaml"].replace(
+            SCRIPT_NODES_BUNDLE["callables.yaml"].replace("{width: 10}", "{height: 10}"),
+            r"has no parameters \['height'\]",
+        ),
+        (
+            SCRIPT_NODES_BUNDLE["callables.yaml"].replace(
                 "kind: python\n  import: 'stepsmod:pad'", "kind: mcp\n  server: web"
             ),
             "binds params, which only a python callable takes",
         ),
     ]:
-        steps_bundle(tmp_path, monkeypatch, callables)
+        script_nodes_bundle(tmp_path, monkeypatch, callables)
         with pytest.raises(ValueError, match=message):
             MAS.load(path, config=NO_CATALOGUE, trust=True)
-    (path / "xmas.yaml").write_text(STEPS_BUNDLE["xmas.yaml"] + "callables: {}\n", encoding="utf-8")
+    (path / "xmas.yaml").write_text(SCRIPT_NODES_BUNDLE["xmas.yaml"] + "callables: {}\n", encoding="utf-8")
     with pytest.raises(ValueError, match=r"The callables are in both callables.yaml and xmas.yaml"):
         MAS.load(path, config=NO_CATALOGUE)
 
@@ -672,7 +675,7 @@ def test_lock_compare_and_code_hashes(tmp_path: Path, monkeypatch: pytest.Monkey
         with pytest.raises(ValueError, match=r"is not a lock written by MAS.save"):
             Lock.from_yaml(text)  # the last: a line changed to match an edited file, the digest left as it was
 
-    script_nodes = steps_bundle(tmp_path, monkeypatch)
+    script_nodes = script_nodes_bundle(tmp_path, monkeypatch)
     mas = MAS.load(script_nodes, config=NO_CATALOGUE, trust=True)
     mas.save(script_nodes)
     saved = Lock.from_yaml((script_nodes / LOCK).read_text(encoding="utf-8"))
@@ -980,11 +983,13 @@ def test_the_command_line_inits_checks_and_shows(tmp_path: Path, out: CommandLin
 def test_the_command_line_imports_code_beside_a_bundle_only_when_trusted(
     tmp_path: Path, clean_env: pytest.MonkeyPatch, out: CommandLine
 ) -> None:
-    (tmp_path / "cwdtools.py").write_text(STEPS_MODULE, encoding="utf-8")  # code beside the bundle
+    (tmp_path / "cwdtools.py").write_text(SCRIPTS_MODULE, encoding="utf-8")  # code beside the bundle
     local = tmp_path / "local.mas"
     local.mkdir()
-    (local / "xmas.yaml").write_text(STEPS_BUNDLE["xmas.yaml"], encoding="utf-8")
-    (local / "callables.yaml").write_text(STEPS_BUNDLE["callables.yaml"].replace("stepsmod", "cwdtools"), "utf-8")
+    (local / "xmas.yaml").write_text(SCRIPT_NODES_BUNDLE["xmas.yaml"], encoding="utf-8")
+    (local / "callables.yaml").write_text(
+        SCRIPT_NODES_BUNDLE["callables.yaml"].replace("stepsmod", "cwdtools"), "utf-8"
+    )
     before = list(sys.path)
     assert "'cwdtools:shout' is in a module not imported yet" in out(1, "check", str(local))
     assert "cwdtools" not in sys.modules

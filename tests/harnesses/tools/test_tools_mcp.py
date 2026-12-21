@@ -276,7 +276,7 @@ def test_a_mas_runs_remote_tools_and_ends_on_a_refusal(remote: MCPTools) -> None
     assert trace.error == "XmasError: mcp: too_many_concurrent (429): too_many_concurrent happened"
 
 
-def test_one_remote_callable_is_a_tool_and_a_step(server: tuple[Server, str]) -> None:
+def test_one_remote_callable_is_a_tool_and_a_script_node(server: tuple[Server, str]) -> None:
     with MCPTools(server[1], KEY, writes={"tally": {"tally": "json"}}) as remote:
         listed = {spec.name: spec for spec in remote.tools()}
         assert listed["shout"].reads == {"text": TEXT}

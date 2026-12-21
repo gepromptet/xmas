@@ -259,7 +259,7 @@ def test_zero_items_outer_loop_and_key_problems(case: str) -> None:
             assert trace.records == ()
 
 
-def test_a_box_and_shared_prompts_in_a_chain() -> None:
+def test_a_subsystem_and_shared_prompts_in_a_chain() -> None:
     llm = MockLLM(lambda p: p.split(": ", 1)[1].upper() if p.startswith("Cut") else f"draft {json.loads(p[6:])['id']}")
     cutter = Agent("cutter", "Cut: {page}", output="short", inputs=["page"])
     inner = MAS([cutter], inputs={"page": "text"}, llm=llm)
@@ -292,12 +292,12 @@ def test_a_box_and_shared_prompts_in_a_chain() -> None:
     ]
 
     # a chain inside a subsystem keeps its items' records in the subsystem's inner trace
-    boxed = MAS(
+    with_subsystem = MAS(
         [],
         subsystem_nodes=[SubsystemNode("all", mas, reads={"plan": "plan"}, writes={"short": "short"})],
         inputs={"plan": "json"},
     )
-    (whole,) = boxed.run_state(plan_of("one", "two"))["all"]
+    (whole,) = with_subsystem.run_state(plan_of("one", "two"))["all"]
     assert whole.outputs == {"short": '["DRAFT ONE", "DRAFT TWO"]'}
     assert whole.inner is not None
     assert [(r.agent, r.item_key) for r in whole.inner.records] == [
@@ -356,7 +356,7 @@ def test_topology_search_never_breaks_a_chain() -> None:
         assert candidate.run_state(plan_of("a", "b")).error is None
 
 
-def test_boxes_in_items_keep_apart() -> None:
+def test_subsystems_in_items_keep_apart() -> None:
     def cut(prompt: str) -> str:
         if "bad" in prompt:
             time.sleep(0.1)  # the siblings' inner records land on the same list meanwhile
@@ -379,10 +379,14 @@ def test_boxes_in_items_keep_apart() -> None:
         inputs={"page": "text"},
         llm=MockLLM(cut),
     )
-    box = SubsystemNode("shorten", inner, reads={"page": "page"}, writes={"short": "short"})
+    subsystem = SubsystemNode("shorten", inner, reads={"page": "page"}, writes={"short": "short"})
     pages = {"pages": "list of text"}
     mas = MAS(
-        [], subsystem_nodes=[box], each={"shorten": "page in pages"}, outputs={"short": "list of text"}, inputs=pages
+        [],
+        subsystem_nodes=[subsystem],
+        each={"shorten": "page in pages"},
+        outputs={"short": "list of text"},
+        inputs=pages,
     )
     trace = mas.run_state({"pages": ["a", "bad", "c", "d"]})
     (failed,) = [r for r in trace.records if r.error is not None]

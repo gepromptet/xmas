@@ -398,13 +398,13 @@ def check_the_logged_calls(store: Store, trace: Trace) -> None:
 
 def check_every_entry_point_writes_through(store: Store) -> None:
     """Plain and a batch, a failure, a subsystem: every entry point writes its run to ``store``."""
-    v1 = MAS([Agent("a", "Answer {query}", "answer")], llm=MockLLM())
-    batch = v1.run_batch(["x", "y"])
-    v1.predict("Say {query}", ["z"])
-    v1_runs = store.runs(system_id=v1.describe()["id"])
-    assert [store.trace(r.run_id).query for r in v1_runs] == ["x", "y", "z"]
-    assert store.trace(v1_runs[0].run_id) == batch[0]
-    assert store.trace(v1_runs[0].run_id).graph_id is None
+    plain = MAS([Agent("a", "Answer {query}", "answer")], llm=MockLLM())
+    batch = plain.run_batch(["x", "y"])
+    plain.predict("Say {query}", ["z"])
+    plain_runs = store.runs(system_id=plain.describe()["id"])
+    assert [store.trace(r.run_id).query for r in plain_runs] == ["x", "y", "z"]
+    assert store.trace(plain_runs[0].run_id) == batch[0]
+    assert store.trace(plain_runs[0].run_id).graph_id is None
     broken = MAS([Agent("b", "Answer {query}", "answer")], llm=MockLLM(answers=[RuntimeError("boom")]))
     failed = broken.run("q")
     again = store.trace(store.runs(system_id=broken.describe()["id"])[0].run_id)
@@ -412,12 +412,12 @@ def check_every_entry_point_writes_through(store: Store) -> None:
     assert again.status == "failed"
     assert again.error_kind == failed.error_kind
     inner = MAS([Agent("cut", "Cut {page}", "short", ["page"])], inputs={"page": "text"}, llm=MockLLM())
-    boxed = MAS(
+    with_subsystem = MAS(
         [],
         subsystem_nodes=[SubsystemNode("summarize", inner, reads={"page": "query"}, writes={"short": "short"})],
         llm=inner.llm,
     )
-    outer = boxed.run("cats")
+    outer = with_subsystem.run("cats")
     assert store.trace(cast("str", outer.run_id)) == outer
     assert rows(store.path, "SELECT node, boxed FROM xmas_records WHERE run_id = ?", outer.run_id) == [
         ("cut", 1),

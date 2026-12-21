@@ -48,7 +48,7 @@ def count_words(draft: str) -> int:
     return len(draft.split())
 
 
-def version_2_system(llm: MockLLM) -> MAS:
+def typed_system(llm: MockLLM) -> MAS:
     """The system of 'Version 2: a script node and a JSON judge'."""
     writer = Agent("writer", prompt="Write a short answer to: {query}", output="draft")
     judge = Agent(
@@ -71,7 +71,7 @@ def version_2_system(llm: MockLLM) -> MAS:
 # ------------------------------------------------- Version 2: a script node and a JSON judge
 
 
-def test_the_version_2_block_runs_as_written(capsys: pytest.CaptureFixture[str]) -> None:
+def test_the_typed_block_runs_as_written(capsys: pytest.CaptureFixture[str]) -> None:
     llm = scripted(lambda: FITS)
 
     writer = Agent("writer", prompt="Write a short answer to: {query}", output="draft")
@@ -103,7 +103,7 @@ def test_the_version_2_block_runs_as_written(capsys: pytest.CaptureFixture[str])
     shown = trace["judge"][0].rendered_prompt
     assert shown.startswith(f"Question: {QUERY}\nDraft, 4 words: {DRAFT}\nJudge the draft.\n\nAnswer with one JSON")
     assert trace["count"][0].outputs == {"count_words": "4"}  # a JSON value, kept as its text
-    assert mas.describe()["id"] == version_2_system(llm).describe()["id"]
+    assert mas.describe()["id"] == typed_system(llm).describe()["id"]
 
 
 # --------------------------------------------------------------- Save, load and verify
@@ -114,7 +114,7 @@ def test_the_save_block_runs_as_written(
 ) -> None:
     endpoint = configured_endpoint(monkeypatch, tmp_path)
     endpoint.responder = lambda prompt: DRAFT if prompt.startswith("Write") else FITS
-    mas = version_2_system(endpoint)
+    mas = typed_system(endpoint)
 
     mas.save("team.mas")
     team = MAS.load("team.mas")  # models from your configuration, functions already imported
@@ -206,6 +206,6 @@ def test_the_readme_keeps_the_rulings() -> None:
     assert publications.count("\n- **") == 3
 
 
-def test_a_system_of_agents_and_plain_edges_is_version_1() -> None:
+def test_a_system_of_agents_and_plain_edges_is_plain() -> None:
     intern, boss = quickstart_agents()
     assert MAS([intern, boss], edges=[("intern", "boss")], llm=scripted()).version == 1
