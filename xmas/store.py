@@ -322,6 +322,7 @@ class Store(BaseCheckpointSaver[str]):
         if self.path is not None:
             self.path.parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(self.path or ":memory:", check_same_thread=False)
+        self.closer = weakref.finalize(self, self.conn.close)
         self.lock = threading.Lock()
         self.conn.executescript(SCHEMA)
         for table, column, kind in ADDED_COLUMNS:  # a file made before the column was added gets it
@@ -335,9 +336,9 @@ class Store(BaseCheckpointSaver[str]):
             return self.conn.execute(sql, params).fetchall()
 
     def close(self) -> None:
-        """Close the connection."""
+        """Close the connection; a store nobody holds any more closes its own when it is collected."""
         with self.lock:
-            self.conn.close()
+            self.closer()
 
     def __repr__(self) -> str:
         """Name the file, or say it is in memory."""

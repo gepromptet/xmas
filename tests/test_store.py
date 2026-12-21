@@ -9,6 +9,7 @@ import operator
 import sqlite3
 import time
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Annotated, Any, TypedDict, cast
@@ -31,6 +32,18 @@ from xmas.store import SCHEMA, RunLog, Store, open_store
 from xmas.trace import AgentRecord, Event, Rejected, TokenUsage, ToolCall, Trace
 
 from .conftest import BASE_URL, MockLLM, answer, deck
+
+
+@contextmanager
+def connected(path: str | Path) -> Iterator[sqlite3.Connection]:
+    """A connection that commits like ``with sqlite3.connect(...)`` and is closed afterwards."""
+    conn = sqlite3.connect(path)
+    try:
+        with conn:
+            yield conn
+    finally:
+        conn.close()
+
 
 # The tables as langgraph-checkpoint-sqlite 3.1.2 creates them (SqliteSaver.setup).
 REFERENCE_DDL = """
@@ -192,17 +205,17 @@ def test_channel_versions_count_up_in_the_sqlite_saver_format() -> None:
 
 
 def table_info(path: Path | str, table: str) -> list[tuple[Any, ...]]:
-    with sqlite3.connect(path) as conn:
+    with connected(path) as conn:
         return conn.execute(f"PRAGMA table_info({table})").fetchall()
 
 
 def test_checkpoint_tables_match_the_sqlite_saver_schema(tmp_path: Path) -> None:
     Store(tmp_path / "xmas.db").close()
-    with sqlite3.connect(tmp_path / "reference.db") as conn:
+    with connected(tmp_path / "reference.db") as conn:
         conn.executescript(REFERENCE_DDL)
     for table in ("checkpoints", "writes"):
         assert table_info(tmp_path / "xmas.db", table) == table_info(tmp_path / "reference.db", table)
-    with sqlite3.connect(tmp_path / "xmas.db") as conn:
+    with connected(tmp_path / "xmas.db") as conn:
         assert conn.execute("PRAGMA journal_mode").fetchone() == ("wal",)
 
 
@@ -287,7 +300,7 @@ def test_runs_and_questions_tables(tmp_path: Path) -> None:
     store.delete("r_1")
     assert store.run("r_1") is None
     assert store.questions("r_1") == ()
-    with sqlite3.connect(tmp_path / "runs.db") as conn:
+    with connected(tmp_path / "runs.db") as conn:
         threads = {row[0] for row in conn.execute("SELECT thread_id FROM checkpoints")}
     assert threads == {"rx1/box/b/1", "r2"}  # '_' matched literally, other runs kept
 
@@ -326,7 +339,7 @@ def deck_values(*keys: str) -> dict[str, Any]:
 
 
 def rows(path: Path | None, sql: str, *params: Any) -> list[tuple[Any, ...]]:
-    with sqlite3.connect(cast("Path", path)) as conn:
+    with connected(cast("Path", path)) as conn:
         return conn.execute(sql, params).fetchall()
 
 
@@ -446,7 +459,7 @@ def test_writing_the_log_is_quick_and_a_failed_write_warns_once(tmp_path: Path) 
     assert store.trace("r") == trace
     assert RunLog(store, "r").positions.__next__() == 200
 
-    with sqlite3.connect(tmp_path / "runs.db") as conn:
+    with connected(tmp_path / "runs.db") as conn:
         conn.execute("DROP TABLE xmas_events")
     with pytest.warns(RuntimeWarning, match="the run goes on unlogged"):
         log.event(EVENT)
@@ -471,7 +484,7 @@ def test_a_run_without_its_end_keeps_what_it_wrote(tmp_path: Path) -> None:
 def test_a_store_made_before_the_call_columns_gets_them(tmp_path: Path) -> None:
     old = SCHEMA.replace(",\n    response_id TEXT,\n    logprobs TEXT", "")
     assert "logprobs" not in old
-    with sqlite3.connect(tmp_path / "runs.db") as conn:
+    with connected(tmp_path / "runs.db") as conn:
         conn.executescript(old)
     assert "logprobs" not in {row[1] for row in table_info(tmp_path / "runs.db", "xmas_calls")}
 
