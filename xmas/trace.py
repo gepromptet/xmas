@@ -136,8 +136,10 @@ class AgentRecord:
         tool_calls: Tool invocations made while producing the outputs, in order.
         usage: Token usage attributable to this agent for this run, as xmas
             estimates it. The provider's own counts are in ``tokens``.
-        model: The agent's model binding name, or ``None`` for the default. The
-            model the provider says served the call is ``served_model``.
+        model: The name of the model the agent ran on: its binding, else the
+            system's ``default_model``; ``None`` only when the default has no
+            name, and for a node that is not an agent. The model the provider
+            says served the call is ``served_model``.
         raw_response: The unparsed model response, kept because output extraction
             is lossy and an attributor may need what was discarded.
         latency_s: Wall seconds of the agent's model work, tool turns and tool

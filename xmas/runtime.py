@@ -764,7 +764,7 @@ def agent_body(
             outputs={agent.output: render_value(value, written if paints else TEXT if form is None else JSON)},
             tool_calls=calls,
             usage=usage,
-            model=agent.model,
+            model=agent.model if agent.model is not None else mas.default_model,
             raw_response=response,
             rejected=rejected,
             **(meta.record_fields() if meta is not None else {}),
