@@ -111,12 +111,11 @@ def validate_graph(graph: nx.DiGraph[str]) -> None:
     if not agents:
         raise ValueError("Topology has no agents.")
 
-    # The networkx stubs type these as taking Graph[object], which DiGraph[str] is not.
-    unreachable = agents - nx.descendants(graph, START)  # type: ignore[arg-type]
+    unreachable = agents - nx.descendants(graph, START)
     if unreachable:
         raise ValueError(f"Agents unreachable from {START!r}: {sorted(unreachable)}.")
 
-    dead_ends = agents - nx.ancestors(graph, END)  # type: ignore[arg-type]
+    dead_ends = agents - nx.ancestors(graph, END)
     if dead_ends:
         raise ValueError(f"Agents that never reach {END!r}: {sorted(dead_ends)}.")
 

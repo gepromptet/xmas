@@ -395,7 +395,7 @@ def test_mcp_tools_have_a_name_and_not_an_address() -> None:
 def test_a_box_runs_on_its_own_default_model(tmp_path: Path) -> None:
     made = example_mas()
     llms: dict[str, BaseLLM] = {"text-model": MockLLM(turns=[])}
-    spec = made.to_dict() | {"default_model": "text-model"}
+    spec: dict[str, Any] = made.to_dict() | {"default_model": "text-model"}
     spec["subsystem_nodes"][0]["system"]["default_model"] = "cut-model"
     two = MAS.from_dict(spec, llms=llms, tools=[*conftest_tools(), RemoteTools()])
     boxed = MAS.load(two.save(tmp_path / "two.mas"), tools=[RemoteTools()], config=NO_CATALOGUE)

@@ -149,7 +149,7 @@ def test_counting_back_edges_as_joins_defers_an_agent_that_should_not_wait(monke
     correct = order()
 
     def naive(graph: nx.DiGraph[str]) -> set[str]:
-        return {node for node in set(graph.nodes).difference(SENTINELS) if graph.in_degree(node) > 1}
+        return {node for node in set(graph.nodes).difference(SENTINELS) if graph.in_degree[node] > 1}
 
     monkeypatch.setattr(engine, "join_nodes", naive)
     assert naive(build_graph(["a", "b", "c"], edges)) == {"b", "c"}
