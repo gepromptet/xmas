@@ -11,12 +11,22 @@ Note:
 """
 
 import importlib
+import importlib.util
 import typing
 
 from xmas.bundles.examples import Check, Example
 from xmas.bundles.verify import VerifyFailed, VerifyReport, VerifyWarning
 from xmas.config import Config, ModelEntry, ModelNameWarning
-from xmas.errors import BadFormat, BudgetExceeded, ErrorKind, MissingModel, RaceLost, RunStatus, Stopped, XmasError
+from xmas.errors import (
+    BadFormat,
+    BudgetExceeded,
+    ErrorKind,
+    MissingModel,
+    RaceLost,
+    RunStatus,
+    Stopped,
+    XmasError,
+)
 from xmas.harnesses.asking import ReplayAsker
 from xmas.harnesses.budget import Budget, CancelFlag, cancel_flag
 from xmas.harnesses.records.health import Health, HealthSettings
@@ -74,7 +84,6 @@ __all__ = [
     "HumanNode",
     "Image",
     "MASTask",
-    "MCPTools",
     "MissingModel",
     "ModelEntry",
     "ModelNameWarning",
@@ -104,6 +113,9 @@ __all__ = [
     "cancel_flag",
     "tool",
 ]
+
+if importlib.util.find_spec("mcp") is not None:  # listed only when the extra is there, so `import *` works without it
+    __all__ += ["MCPTools"]
 
 
 def __getattr__(name: str) -> type:

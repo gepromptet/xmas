@@ -5,6 +5,7 @@ importable, typed and versioned, so CI is meaningful before the core exists.
 """
 
 import importlib.metadata
+import importlib.util
 import re
 import sys
 from pathlib import Path
@@ -55,3 +56,19 @@ def test_mcp_tools_without_the_extra_names_it(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setitem(sys.modules, "xmas.harnesses.tools.mcp", None)
     with pytest.raises(ImportError, match=r"xmas\[mcp\]"):
         xmas.MCPTools  # noqa: B018
+
+
+def test_star_import_works_without_the_mcp_extra(monkeypatch: pytest.MonkeyPatch) -> None:
+    real = importlib.util.find_spec
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name, *rest: None if name == "mcp" else real(name, *rest))
+    monkeypatch.setitem(sys.modules, "xmas.harnesses.tools.mcp", None)
+    try:
+        importlib.reload(xmas)
+        assert "MCPTools" not in xmas.__all__
+        names: dict[str, object] = {}
+        exec("from xmas import *", names)
+        assert "MAS" in names
+    finally:
+        monkeypatch.undo()
+        importlib.reload(xmas)
+    assert ("MCPTools" in xmas.__all__) == (importlib.util.find_spec("mcp") is not None)
