@@ -58,7 +58,14 @@ jobs:
           cache-dependency-glob: uv.lock
       - run: uv sync --locked
       - name: pytest
-        run: uv run pytest --cov --cov-report=term-missing
+        run: |
+          set -o pipefail
+          uv run pytest --cov --cov-report=term-missing | tee pytest.log
+      - name: name the failed tests as annotations
+        if: failure()
+        run: |
+          grep -E '^(FAILED|ERROR) ' pytest.log | cut -c1-900 | sed 's/^/::error::/' || true
+          grep -E '^E  ' pytest.log | head -40 | cut -c1-300 | sed 's/^/::notice::/' || true
 
   docs:
     name: Docs build
