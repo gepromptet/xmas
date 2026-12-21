@@ -690,10 +690,13 @@ def render_prompt(
     return parts, rendered, inputs
 
 
-def agent_body(
-    mas: MAS, agent: Agent, llm: BaseLLM, count_tokens: Callable[[str], float], types: Mapping[str, ValueType]
-) -> NodeBody:
+def agent_body(mas: MAS, agent: Agent, types: Mapping[str, ValueType]) -> NodeBody:
     """Build what an agent does in one visit.
+
+    The agent's model is resolved on its first visit, not when the graph is
+    built, so a system runs without a model for an agent that never runs, and
+    one that does run without its model fails with :meth:`MAS.resolve_llm`'s
+    message.
 
     The prompt renders by :func:`render_prompt`. A json agent's prompt ends
     with its form's format block, and its answer is parsed into the value it
@@ -707,8 +710,10 @@ def agent_body(
     tools = mas.resolve_tools(agent) if agent.tools else None
     batch_error = mas.version != VERSION_2
     reads_run = mas.version == VERSION_2 and "run" in agent.reads.values()
+    model = model_on_first_use(mas, agent)
 
     def body(state: MASState, meter: VisitMeter) -> tuple[AgentRecord, dict[str, Any]]:
+        llm, count_tokens = model()
         template = state["prompts"].get(agent.name, agent.prompt)
         values = {**state["values"], "run": run_value(meter.run, mas)} if reads_run else state["values"]
         prompt, rendered, inputs = render_prompt(agent, template, values, types)
@@ -774,11 +779,23 @@ def agent_body(
     return body
 
 
+def model_on_first_use(mas: MAS, agent: Agent) -> Callable[[], tuple[BaseLLM, Callable[[str], float]]]:
+    """Return a function that resolves the agent's model and its token counter once, when first called."""
+    resolved: list[tuple[BaseLLM, Callable[[str], float]]] = []
+
+    def model() -> tuple[BaseLLM, Callable[[str], float]]:
+        if not resolved:
+            llm = mas.resolve_llm(agent)
+            resolved.append((llm, get_token_counter(llm)))
+        return resolved[0]
+
+    return model
+
+
 def node_body(mas: MAS, node: Agent | ScriptNode | SubsystemNode, types: Mapping[str, ValueType]) -> NodeBody:
     """Build what an agent, a script node or a subsystem does in one visit."""
     if isinstance(node, Agent):
-        llm = mas.resolve_llm(node)
-        return agent_body(mas, node, llm, get_token_counter(llm), types)
+        return agent_body(mas, node, types)
     return script_body(mas, node, types) if isinstance(node, ScriptNode) else subsystem_body(node, types)
 
 

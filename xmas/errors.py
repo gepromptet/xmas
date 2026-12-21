@@ -36,6 +36,7 @@ __all__ = [
     "BudgetExceeded",
     "EmptyResponse",
     "ErrorKind",
+    "MissingModel",
     "RaceLost",
     "RunStatus",
     "Stopped",
@@ -176,6 +177,14 @@ class RaceLost(Stopped):
     """A ``first of`` contestant's call was cut because another contestant finished first.
 
     The engine keeps the contestant's record as lost, not failed; the run goes on.
+    """
+
+
+class MissingModel(ValueError):
+    """An agent that runs has no model, raised when it first runs, not when the system is built.
+
+    Its binding names a model the system was not given, or it has none and the
+    system has no default.
     """
 
 

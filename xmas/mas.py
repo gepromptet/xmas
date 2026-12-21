@@ -22,6 +22,7 @@ from xmas.chains import ChainShape, ForEach
 from xmas.check import MERGE_LAST, SystemInfo, check_system, script_maps
 from xmas.config import Config, ModelEntry, build_llms, resolve_names, tool_sources
 from xmas.edges import Edge, EdgeKind, dump_edges, parse_edges
+from xmas.errors import MissingModel
 from xmas.graph import (
     END,
     SENTINELS,
@@ -113,7 +114,8 @@ class MAS(BasePredictor):
         graph: The topology as a ``networkx.DiGraph`` over node names plus the
             :data:`~xmas.graph.START` and :data:`~xmas.graph.END` sentinels.
         llm: The default model, used by any agent without its own binding.
-        llms: Additional models by name, which agents bind to via ``Agent.model``.
+        llms: Additional models by name, which agents bind to via ``Agent.model``. A name no model is given
+            for fails only the run that reaches an agent bound to it (:class:`~xmas.errors.MissingModel`).
         default_model: Name recorded for the default model in a serialized spec.
         budget: Limits for each run, or ``None`` for none; never part of the spec.
         asker: How a run asks a person, or ``None``; never part of the spec.
@@ -261,7 +263,6 @@ class MAS(BasePredictor):
 
         self.index_nodes(agents, script_nodes, subsystem_nodes, human_nodes)
         self.llms = dict(llms or {})
-        check_bindings(agents, self.llms)
         self.max_steps = max_steps
         self.max_visits = max_visits
         self.budget = budget
@@ -441,11 +442,27 @@ class MAS(BasePredictor):
         return TEXT_ONLY
 
     def resolve_llm(self, agent: Agent) -> BaseLLM:
-        """Return the agent's bound model, or the MAS default; ``ValueError`` when there is neither."""
+        """Return the agent's bound model, or the MAS default.
+
+        A system is built without checking that its agents have models; an
+        agent asks for its model when it first runs.
+
+        Raises:
+            MissingModel: If the agent is bound to a name ``llms`` does not
+                hold, or has no binding and the system has no default ``llm``.
+        """
         if agent.model is not None:
+            if agent.model not in self.llms:
+                raise MissingModel(
+                    f"Agent {agent.name!r} runs on model {agent.model!r}, which is not in llms={sorted(self.llms)}: "
+                    f"pass a model for {agent.model!r} in llms= or bind the agent to another name."
+                )
             return self.llms[agent.model]
         if self.llm is None:
-            raise ValueError(f"Agent {agent.name!r} has no model binding and the MAS has no default llm.")
+            raise MissingModel(
+                f"Agent {agent.name!r} has no model binding and the MAS has no default llm: "
+                "pass llm= or bind the agent to a model in llms=."
+            )
         return self.llm
 
     def __call__(self, query: str) -> str:
@@ -1339,15 +1356,6 @@ def refuse_unrunnable(
         )
     if max_tool_rounds < 0:
         raise ValueError("max_tool_rounds must be >= 0.")
-
-
-def check_bindings(agents: Iterable[Agent], llms: Mapping[str, BaseLLM]) -> None:
-    """Refuse an agent bound to a model name ``llms`` does not hold."""
-    for agent in agents:
-        if agent.model is not None and agent.model not in llms:
-            raise ValueError(
-                f"Agent {agent.name!r} binds to model {agent.model!r}, which is not in llms={sorted(llms)}."
-            )
 
 
 def apply_overlay(spec: Mapping[str, Any], overlay: Mapping[str, str]) -> None:
