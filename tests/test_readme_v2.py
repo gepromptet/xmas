@@ -162,13 +162,13 @@ def test_the_tour_links_every_guide_page() -> None:
 
 
 def test_every_component_the_readme_lists_exists() -> None:
-    import xmas.optimization
+    import xmas.optimizers
 
     components = README.split("## 🏗 Components", 1)[1].split("\n## ", 1)[0]
     names = [line.split("`")[1] for line in components.splitlines() if line.startswith("- **`")]
     assert len(names) == 19
     for name in names:
-        assert hasattr(xmas, name) or hasattr(xmas.optimization, name), name
+        assert hasattr(xmas, name) or hasattr(xmas.optimizers, name), name
 
 
 def test_the_configuration_names_real_variables() -> None:

@@ -4,7 +4,7 @@ Generated from docstrings. Everything on this page is public surface; anything
 not on it is an implementation detail and may change without notice.
 
 Import what you write from `xmas` itself: `from xmas import MAS, Agent, ScriptNode, tool, TokenPrice`.
-Three namespaces are public for specialists: `xmas.optimization` (optimizers and
+Three namespaces are public for specialists: `xmas.optimizers` (optimizers and
 attributors), `xmas.llms` (model classes and protocols, `CallMeta`, `CallRecord`) and
 `xmas.convert` (`document_text`, `table_rows`); `MCPTools` comes from `xmas.tools.mcp`,
 since MCP is an extra. The other modules named below are where each name is defined,
@@ -884,19 +884,19 @@ one node case per node from a trace into `examples/<file>.yaml`.
 
 ## Optimization
 
-::: xmas.optimization.optimizer.MASOptimizer
+::: xmas.optimizers.optimizer.MASOptimizer
 
-::: xmas.optimization.attribution.Attributor
+::: xmas.optimizers.attribution.Attributor
 
-::: xmas.optimization.attribution.UniformAttributor
+::: xmas.optimizers.attribution.UniformAttributor
 
-::: xmas.optimization.attribution.ContrastiveAttributor
+::: xmas.optimizers.attribution.ContrastiveAttributor
 
-::: xmas.optimization.updaters.PromptUpdater
+::: xmas.optimizers.updaters.PromptUpdater
 
-::: xmas.optimization.updaters.AgentPromptView
+::: xmas.optimizers.updaters.AgentPromptView
 
-::: xmas.optimization.prefix_search.PrefixSearchOptimizer
+::: xmas.optimizers.prefix_search.PrefixSearchOptimizer
 
 ### CANTANTE
 
@@ -904,9 +904,9 @@ Attribution-guided prompt optimization: every agent's prompt is improved at once
 by its own promptolution optimizer, against a single shared system evaluation
 that an attributor splits back into per-agent credit.
 
-::: xmas.optimization.cantante.CantanteOptimizer
+::: xmas.optimizers.cantante.CantanteOptimizer
 
-::: xmas.optimization.broker
+::: xmas.optimizers.broker
     options:
       members:
         - Board
@@ -922,11 +922,11 @@ wiring left to `build_graph`, so a candidate is legal exactly when a `MAS` can b
 built from it. On a typed system they move only what `Fixed` leaves free,
 and the system's own check decides which candidates are returned.
 
-::: xmas.optimization.evolution.EvolutionaryTopologyOptimizer
+::: xmas.optimizers.evolution.EvolutionaryTopologyOptimizer
 
-::: xmas.optimization.graph_updater.GraphUpdater
+::: xmas.optimizers.graph_updater.GraphUpdater
 
-::: xmas.optimization.topology
+::: xmas.optimizers.topology
     options:
       members:
         - TopologyBudget
@@ -946,11 +946,11 @@ and the system's own check decides which candidates are returned.
 Topology search moves information around; something has to write the sentence
 that uses it.
 
-::: xmas.optimization.synthesis.LLMPromptSynthesizer
+::: xmas.optimizers.synthesis.LLMPromptSynthesizer
 
-::: xmas.optimization.synthesis.MechanicalSynthesizer
+::: xmas.optimizers.synthesis.MechanicalSynthesizer
 
-::: xmas.optimization.synthesis.Rewrite
+::: xmas.optimizers.synthesis.Rewrite
 
 ## Serialization
 

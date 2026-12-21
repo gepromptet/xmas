@@ -19,7 +19,7 @@ from promptolution.optimizers.base_optimizer import BaseOptimizer
 from promptolution.utils.prompt import Prompt
 
 from xmas import MAS, Agent
-from xmas.optimization import (
+from xmas.optimizers import (
     CantanteOptimizer,
     EvolutionaryTopologyOptimizer,
     GraphUpdater,

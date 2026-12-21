@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from xmas import MAS, Agent, HumanNode, ScriptNode, SubsystemNode
-from xmas.optimization.updaters import movable_agents
+from xmas.optimizers.updaters import movable_agents
 
 from .conftest import MockLLM, count_words
 

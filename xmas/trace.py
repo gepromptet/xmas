@@ -1,6 +1,6 @@
 """Execution records produced by a MAS run.
 
-A trace is the input an :class:`~xmas.optimization.Attributor` computes on, so it
+A trace is the input an :class:`~xmas.optimizers.Attributor` computes on, so it
 is modelled as data rather than as a log: every field is a plain value, the whole
 structure round-trips through :meth:`Trace.to_dict`, and nothing in it is
 formatted for human reading.

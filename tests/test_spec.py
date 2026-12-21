@@ -31,9 +31,9 @@ from xmas.health import HealthSettings, summarize
 from xmas.human import ANSWER_FIELDS, FORMS, HumanNode, Pause, Question, ReplayAsker, answer_value, fill, question_id
 from xmas.media import TEXT_ONLY, Capabilities, File
 from xmas.nodes import ScriptNode, SubsystemNode
-from xmas.optimization.graph_updater import GraphUpdater
-from xmas.optimization.synthesis import MechanicalSynthesizer
-from xmas.optimization.topology import TopologyBudget
+from xmas.optimizers.graph_updater import GraphUpdater
+from xmas.optimizers.synthesis import MechanicalSynthesizer
+from xmas.optimizers.topology import TopologyBudget
 from xmas.routes import Join
 from xmas.store import Store
 from xmas.tools import Tool, ToolSource, tool

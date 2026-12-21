@@ -20,7 +20,7 @@ import pytest
 from promptolution.llms.base_llm import BaseLLM
 
 from tests.seed_parity import seed_attribute
-from xmas.optimization.attribution import ContrastiveAttributor
+from xmas.optimizers.attribution import ContrastiveAttributor
 from xmas.trace import AgentRecord, Trace
 
 AGENTS = ["drafter", "reviewer"]

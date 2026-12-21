@@ -24,9 +24,9 @@ from xmas.errors import ErrorKind, Stopped
 from xmas.graph import END
 from xmas.human import HumanNode, Question, ReplayAsker
 from xmas.llms.meta import CallMeta
-from xmas.optimization.graph_updater import GraphUpdater
-from xmas.optimization.synthesis import MechanicalSynthesizer
-from xmas.optimization.topology import TopologyBudget
+from xmas.optimizers.graph_updater import GraphUpdater
+from xmas.optimizers.synthesis import MechanicalSynthesizer
+from xmas.optimizers.topology import TopologyBudget
 from xmas.store import Store
 from xmas.tools import tool
 from xmas.trace import Event, Trace

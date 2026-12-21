@@ -7,12 +7,12 @@ from __future__ import annotations
 import random
 from typing import TYPE_CHECKING
 
-from xmas.optimization.optimizer import MASOptimizer
+from xmas.optimizers.optimizer import MASOptimizer
 
 if TYPE_CHECKING:  # pragma: no cover
     from xmas.mas import MAS
-    from xmas.optimization.attribution import Attributor
-    from xmas.optimization.graph_updater import GraphUpdater
+    from xmas.optimizers.attribution import Attributor
+    from xmas.optimizers.graph_updater import GraphUpdater
     from xmas.tasks.base import MASTask
 
 __all__ = [
@@ -23,7 +23,7 @@ __all__ = [
 class EvolutionaryTopologyOptimizer(MASOptimizer):
     """Searches topologies by mutating and recombining the ones that scored well.
 
-    Where :class:`~xmas.optimization.cantante.CantanteOptimizer` holds the
+    Where :class:`~xmas.optimizers.cantante.CantanteOptimizer` holds the
     graph fixed and improves the prompts, this holds the prompts fixed and
     improves the graph, through the same three-step loop and against the same
     task interface. Running both is a matter of alternating them.

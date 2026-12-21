@@ -21,9 +21,9 @@ from xmas.convert import document_text
 from xmas.errors import BadFormat, Stopped, XmasError
 from xmas.llms.call_log import CallLog
 from xmas.media import Ref
-from xmas.optimization.graph_updater import GraphUpdater
-from xmas.optimization.synthesis import MechanicalSynthesizer
-from xmas.optimization.topology import TopologyBudget
+from xmas.optimizers.graph_updater import GraphUpdater
+from xmas.optimizers.synthesis import MechanicalSynthesizer
+from xmas.optimizers.topology import TopologyBudget
 from xmas.tools import (
     LocalTools,
     Tool,

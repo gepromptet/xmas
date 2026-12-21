@@ -7,7 +7,7 @@ Here it tunes the [quickstart](https://github.com/gepromptet/xmas#readme)'s two 
 ```python
 from promptolution.optimizers import OPRO
 from xmas import GSM8KTask
-from xmas.optimization import CantanteOptimizer, ContrastiveAttributor
+from xmas.optimizers import CantanteOptimizer, ContrastiveAttributor
 
 task = GSM8KTask.from_huggingface(split="train", n=50)  # needs: uv run --with datasets
 optimizer = CantanteOptimizer(team, task, ContrastiveAttributor(llm), OPRO, optimizer_kwargs={"meta_llm": llm})
