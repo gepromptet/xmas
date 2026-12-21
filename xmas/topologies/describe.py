@@ -13,13 +13,14 @@ from xmas.topologies.edges.edge import Edge, EdgeKind
 from xmas.topologies.graph import CONTINUE_MARKER, END, START, back_edges, join_nodes
 from xmas.topologies.nodes.agent import Agent
 from xmas.topologies.nodes.human import HumanNode
-from xmas.topologies.nodes.script import ScriptNode, SubsystemNode
+from xmas.topologies.nodes.subsystem import SubsystemNode
 from xmas.values import TEXT, parse_type, type_words
 
 if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Iterable
 
     from xmas.mas import MAS
+    from xmas.topologies.nodes.script import ScriptNode
 
 __all__ = [
     "canonical",

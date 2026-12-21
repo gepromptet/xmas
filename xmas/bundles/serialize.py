@@ -15,7 +15,8 @@ from xmas.topologies.edges.predicates import parse_predicate
 from xmas.topologies.graph import agent_names
 from xmas.topologies.nodes.agent import Agent
 from xmas.topologies.nodes.human import HumanNode
-from xmas.topologies.nodes.script import ScriptNode, SubsystemNode
+from xmas.topologies.nodes.script import ScriptNode
+from xmas.topologies.nodes.subsystem import SubsystemNode
 from xmas.values import QUERY_ONLY, parse_type, type_words
 
 if TYPE_CHECKING:  # pragma: no cover
