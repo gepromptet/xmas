@@ -10,7 +10,7 @@ keywords = ["multi-agent-systems", "llm", "agents", "prompt-optimization"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Science/Research",
-  "License :: OSI Approved :: MIT License",
+  "License :: OSI Approved :: Apache Software License",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3 :: Only",
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
@@ -234,7 +234,7 @@ ignore_names = [
   "attrs",        # HTMLParser.handle_starttag override (convert.py)
   "block_idx",    # promptolution evaluator override (optimization/broker.py)
   "new_versions", # langgraph BaseCheckpointSaver.put override (store.py)
-  "maybe",        # test tool whose signature is what the test inspects (test_media.py)
+  "maybe",        # test tool whose signature is what the test inspects (test_assets.py)
 ]
 
 # ---------------------------------------------------------------------------

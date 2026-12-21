@@ -39,7 +39,7 @@ class EvolutionaryTopologyOptimizer(MASOptimizer):
         history: Aggregate score of the incumbent after each step.
     """
 
-    def __init__(  # noqa: PLR0913  the public constructor, kept for version 1 callers
+    def __init__(  # noqa: PLR0913  the public constructor, kept for existing callers
         self,
         mas: MAS,
         task: MASTask,

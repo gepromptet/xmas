@@ -1,11 +1,11 @@
-"""Spec version 2: the worked examples round-trip, the check names every problem, describe is plain data.
+"""Typed specs: the worked examples round-trip, the check names every problem, describe is plain data.
 
 The media example's models section round-trips too, and the check refuses every agent whose model cannot read or
 write the kinds it does. The human nodes example's human nodes and ``first of`` race round-trip, the check names every
 problem of a human node and of a race, and a human node's questions and answers work without a run.
 
 These run on construction, serialization and ``describe()`` alone; running a
-version 2 system is tested in ``test_steps.py``, ``test_operators.py`` and
+typed system is tested in ``test_script_nodes.py``, ``test_operators.py`` and
 ``test_chains.py``.
 """
 
@@ -591,7 +591,7 @@ def test_a_box_maps_its_inner_inputs_and_never_contains_itself() -> None:
     with pytest.raises(ValueError, match=r"writes must map inner writes, some of \['short'\], got \['long'\]"):
         load({**data, "subsystem_nodes": [{**data["subsystem_nodes"][0], "writes": {"long": "draft"}}]})
     v1 = MAS([Agent("a", "Do {query}", "x")], llm=MockLLM())
-    with pytest.raises(ValueError, match="the system in a subsystem must be version 2"):
+    with pytest.raises(ValueError, match="the system in a subsystem must be typed"):
         SubsystemNode("old", v1, {"query": "query"}, {"x": "x"})
 
     mas = load(data)
@@ -886,8 +886,8 @@ def small(**settings: Any) -> MAS:
         ),
         pytest.param(
             lambda: small(each={"a": "q in query"}, version=1),
-            r"for each, retry, shared prompts, read maps, conditional edges and typed writes need version 2",
-            id="each in version 1",
+            r"for each, retry, shared prompts, read maps, conditional edges and typed writes need a typed system",
+            id="each in a plain system",
         ),
         pytest.param(
             lambda: MAS(
@@ -977,7 +977,7 @@ def test_agent_read_maps_and_dicts() -> None:
     assert v1.reads == {"query": "query", "hint": "hint"}
     assert not v1.renamed
 
-    # A renamed read makes a system version 2; a placeholder outside the map is a problem.
+    # A renamed read makes a system typed; a placeholder outside the map is a problem.
     reader = Agent("reader", "Read {text}", "said", inputs={"text": "query"})
     with pytest.raises(ValueError, match="read maps"):
         MAS([reader], llm=MockLLM(), version=1)
@@ -1235,7 +1235,7 @@ def test_capabilities_resolve_in_order(png: Path) -> None:
         judged(models={"seer": {}})
     plain = Agent("plain", "Read {query}", "note")
     assert MAS([plain], llm=Squinting(), version=2).capabilities(plain) == TEXT_ONLY
-    assert MAS([plain], llm=MockLLM()).models == {}  # version 1
+    assert MAS([plain], llm=MockLLM()).models == {}  # a plain system
 
     # default_model names the default model
     looker = Agent("looker", "Look: {png}", "verdict", ["png"])
@@ -1594,7 +1594,7 @@ def test_a_mapping_write_names_the_answer() -> None:
                 version=1,
             ),
             r"Script nodes, subsystems, human nodes, inputs, outputs",
-            id="human in a version 1 system",
+            id="human in a plain system",
         ),
         pytest.param(lambda: gate(writes="len"), r"'approve' writes 'len', which is a reserved name", id="reserved"),
         pytest.param(

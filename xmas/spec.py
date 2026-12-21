@@ -32,8 +32,8 @@ __all__ = [
 
 
 VERSION_2 = 2
-"""The ``version`` value of a version 2 spec."""
-EDGE_LENGTH = 2  # a version 1 edge is [source, target]
+"""The ``version`` value of a typed spec."""
+EDGE_LENGTH = 2  # a plain edge is [source, target]
 CALLABLE_KINDS = ("python", "mcp")  # code imported by path, or a tool server named in the configuration
 
 V2_KEYS: dict[str, Any] = {
@@ -52,7 +52,7 @@ V2_KEYS: dict[str, Any] = {
     "default_model": str,
     "prompts": dict,
 }
-"""Every top-level key of a version 2 spec with the type of its value, in the order a dump writes them."""
+"""Every top-level key of a typed spec with the type of its value, in the order a dump writes them."""
 
 ENTRIES: dict[str, tuple[str, frozenset[str], dict[str, Any]]] = {
     "agents": (
@@ -126,7 +126,7 @@ WORDS = {
 
 
 def validate_spec(data: dict[str, Any]) -> dict[str, Any]:
-    """Check the top-level shape of a version 1 spec and return it; each agent is checked by ``Agent.from_dict``.
+    """Check the top-level shape of a plain spec and return it; each agent is checked by ``Agent.from_dict``.
 
     Raises:
         ValueError: If a key is unknown, the version is not 1, the agents are not a non-empty list of mappings,
@@ -137,7 +137,7 @@ def validate_spec(data: dict[str, Any]) -> dict[str, Any]:
         raise ValueError(f"Unknown spec keys: {sorted(unknown)}.")
     version = data.get("version", 1)
     if version != 1:
-        raise ValueError(f"Unsupported spec version {version!r}; this build reads version 1.")
+        raise ValueError(f"Unsupported spec version {version!r}; a spec has `version: 1` or `version: 2`.")
     agents = data.get("agents")
     if not isinstance(agents, list) or not agents:
         raise ValueError("Spec needs a non-empty 'agents' list.")
@@ -171,7 +171,7 @@ def check_fields(
 
 
 def validate_spec_v2(data: dict[str, Any]) -> dict[str, Any]:
-    """Check the shape of a version 2 spec and return it.
+    """Check the shape of a typed spec and return it.
 
     The shape is the keys and the type of each value. The names inside the maps
     are checked by the constructors, and whether the system makes sense by
@@ -192,7 +192,7 @@ def validate_spec_v2(data: dict[str, Any]) -> dict[str, Any]:
 def check_version_is_2(data: dict[str, Any]) -> None:
     """Refuse a spec whose ``version`` is not 2."""
     if data.get("version") != VERSION_2:
-        raise ValueError(f"A version 2 spec needs 'version: 2', not {data.get('version')!r}.")
+        raise ValueError(f"A typed spec needs 'version: 2', not {data.get('version')!r}.")
 
 
 def check_subsystems_hold_specs(data: dict[str, Any]) -> None:

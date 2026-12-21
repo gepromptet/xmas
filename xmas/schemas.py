@@ -47,6 +47,7 @@ OBJECT = "object"
 KEYS = frozenset({"type", "means", "optional", "one of", "fields"})
 FENCE = re.compile(r"\A```[\w-]*[ \t]*\n(.*)\n[ \t]*```\Z", re.DOTALL)
 ANY_JSON: TypeAdapter[Any] = TypeAdapter(Any)
+ESCAPE = re.compile(r'\\(["\\/bfnrt]|u[0-9a-fA-F]{4})?')
 
 
 class FormError(ValueError):
@@ -71,24 +72,33 @@ class AnswerForm:
         self.model = None if self.fields is None else build_model(self.fields, "answer")
 
     def parse(self, text: str) -> Any:
-        """Read an answer, raising :class:`FormError` when it does not match.
+        r"""Read an answer, raising :class:`FormError` when it does not match.
 
         Whitespace and at most one surrounding Markdown code fence are stripped;
         the rest must be JSON matching the form. Without a form any JSON passes.
         A form's object has the form's fields first (an optional field left out
-        is ``None``), then any extra fields.
+        is ``None``), then any extra fields. A backslash that starts no JSON
+        escape, as in ``{"pattern": "\d+"}``, is read as a literal backslash,
+        and the valid escapes around it keep their meaning.
         """
         body = text.strip()
         if match := FENCE.match(body):
             body = match.group(1)
         try:
-            if self.model is None:
-                return ANY_JSON.validate_json(body)
-            return self.model.model_validate_json(body).model_dump(mode="json", by_alias=True)
+            return self.validate(body)
         except ValidationError as error:
-            raise FormError(
-                "; ".join(f"{'.'.join(str(p) for p in e['loc']) or '<root>'}: {e['msg']}" for e in error.errors())
-            ) from error
+            if not invalid_escape(error):
+                raise form_error(error) from error
+            try:
+                return self.validate(escape_lone_backslashes(body))
+            except ValidationError as repaired:
+                raise form_error(error if invalid_json(repaired) else repaired) from error
+
+    def validate(self, body: str) -> Any:
+        """Read JSON text against the form, raising pydantic's ``ValidationError``."""
+        if self.model is None:
+            return ANY_JSON.validate_json(body)
+        return self.model.model_validate_json(body).model_dump(mode="json", by_alias=True)
 
     def format_block(self) -> str:
         """Return the format instructions appended to the agent's prompt.
@@ -131,6 +141,26 @@ class AnswerForm:
     def __repr__(self) -> str:
         """Return an unambiguous representation."""
         return f"AnswerForm({self.fields!r})"
+
+
+def invalid_json(error: ValidationError) -> bool:
+    """Whether the text was not JSON at all, as opposed to JSON that does not fit the form."""
+    return any(e["type"] == "json_invalid" for e in error.errors())
+
+
+def invalid_escape(error: ValidationError) -> bool:
+    """Whether the text failed as JSON on a backslash that starts no JSON escape."""
+    return any(e["type"] == "json_invalid" and "invalid escape" in e["msg"] for e in error.errors())
+
+
+def escape_lone_backslashes(body: str) -> str:
+    r"""Double every backslash that starts no JSON escape, so ``\d`` reads as backslash and ``d``."""
+    return ESCAPE.sub(lambda match: match.group(0) if match.group(1) else "\\\\", body)
+
+
+def form_error(error: ValidationError) -> FormError:
+    """Name every problem of a failed read on one line."""
+    return FormError("; ".join(f"{'.'.join(str(p) for p in e['loc']) or '<root>'}: {e['msg']}" for e in error.errors()))
 
 
 def compile_form(fields: Mapping[str, Mapping[str, Any]] | None) -> AnswerForm:

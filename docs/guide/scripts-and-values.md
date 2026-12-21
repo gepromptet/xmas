@@ -12,8 +12,7 @@ A script node runs a function from the system's `tools=` list. The function need
 every parameter and a docstring.
 
 ```python
-from xmas import MAS, Agent, ScriptNode
-from xmas.tools import tool
+from xmas import MAS, Agent, ScriptNode, tool
 
 
 @tool

@@ -1,4 +1,4 @@
-"""Route analysis: whether a version 2 node with several incoming edges merges or joins."""
+"""Route analysis: whether a typed node with several incoming edges merges or joins."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ MULTI_INPUT = 2
 
 @dataclass(frozen=True)
 class Join:
-    """How a version 2 node with several incoming edges runs.
+    """How a typed node with several incoming edges runs.
 
     ``groups`` holds the sources of the incoming edges; the edges of one group
     are alternatives. A ``"merge"`` has one group, whose edges never arrive in
@@ -52,7 +52,7 @@ class Join:
 
 
 class RouteGraph:
-    """One pass of a version 2 topology, every route of every decision a node of its own.
+    """One pass of a typed topology, every route of every decision a node of its own.
 
     ``while`` edges are left out (``max_visits`` forces their exit). A node with
     ``when``, ``while``, ``switch`` or ``else`` edges makes one decision whose

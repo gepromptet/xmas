@@ -1,4 +1,4 @@
-"""The dataflow check of a version 2 system, run when the MAS is built.
+"""The dataflow check of a typed system, run when the MAS is built.
 
 :func:`check_system` asks every question a run would otherwise answer late and
 expensively: does each value a node reads exist before the node runs, is each
@@ -104,7 +104,7 @@ MIN_RACE_CONTESTANTS = 2  # a first of race needs two or more contestants
 
 @dataclass(frozen=True)
 class SystemInfo:
-    """What the check learned about a version 2 system, for the engine and ``describe``.
+    """What the check learned about a typed system, for the engine and ``describe``.
 
     Attributes:
         types: The type of every value, inputs and writes alike.
@@ -899,7 +899,7 @@ def check_chains(
 
 
 def check_system(mas: MAS) -> SystemInfo:
-    """Check a version 2 system and return what the engine needs to know.
+    """Check a typed system and return what the engine needs to know.
 
     Raises:
         ValueError: Listing every problem found, one per line.

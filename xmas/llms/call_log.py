@@ -67,6 +67,9 @@ class CallRecord:
             turn), when the request asked for logprobs (``logprobs: true`` in
             ``call_kwargs``); ``None`` otherwise. Recorded whether or not text
             capture is on.
+        ttft_s: Seconds from the start of the answering attempt to its first
+            generated token, for a streamed call on xmas's own path
+            (``APILLM(stream=True)``); ``None`` otherwise.
     """
 
     operation: str
@@ -91,6 +94,7 @@ class CallRecord:
     responses: list[str] | None = None
     response_ids: list[str | None] | None = None
     logprobs: tuple[tuple[str, float], ...] | None = None
+    ttft_s: float | None = None
 
     def exchanges(self) -> list[dict[str, str | None]]:
         """Return the captured text one prompt at a time, whatever the call's shape.
@@ -165,7 +169,7 @@ class CallLog:
         blocks["total"] = aggregate(self, self.records)
         return blocks
 
-    def to_jsonl(self, path: str | Path, append: bool = False) -> Path:  # noqa: FBT001, FBT002  public method, kept for version 1 callers
+    def to_jsonl(self, path: str | Path, append: bool = False) -> Path:  # noqa: FBT001, FBT002  public method, kept for existing callers
         """Write one JSON object per call.
 
         ``append`` adds to the end of an existing file instead of replacing it;

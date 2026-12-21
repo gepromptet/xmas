@@ -4,6 +4,7 @@
 ![Coverage](https://img.shields.io/badge/Coverage-97%25-brightgreen)
 ![Code Style](https://img.shields.io/badge/Code%20Style-ruff-black)
 ![Python Versions](https://img.shields.io/badge/Python%20Versions-3.12-blue)
+![License](https://img.shields.io/badge/License-Apache--2.0-blue)
 
 🎁 **xmas builds, runs and optimizes multi-agent systems.** A system is a set of agents,
 the script nodes between them, the edges that wire them together and the model behind

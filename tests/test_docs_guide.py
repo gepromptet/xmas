@@ -1347,7 +1347,8 @@ def test_stop_block_runs_as_written(capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_first_of_block_runs_as_written(capsys: pytest.CaptureFixture[str]) -> None:
     """Mirrors docs/guide/human.md."""
-    llm = PollingLLM(lambda prompt: 3.0 if prompt.startswith("A careful") else 0.0)
+    # quick answers only once careful's call has started: a contestant that loses before its call has no cost
+    llm = PollingLLM(lambda prompt: 3.0 if prompt.startswith("A careful") else 0.0, after={"One line": "A careful"})
 
     outline = Agent("outline", prompt="Outline an answer to: {query}", output="outline")
     quick = Agent("quick", prompt="One line from: {outline}", inputs=["outline"], output="draft")

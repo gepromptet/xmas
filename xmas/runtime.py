@@ -11,13 +11,13 @@ what it did. When the system's store is a file, the meter also writes each
 record, event and model call to the run's :class:`~xmas.store.RunLog` as it
 happens, and the run's start and end are written beside them.
 
-In a version 2 system values are typed and render by
+In a typed system values are typed and render by
 :func:`~xmas.values.render_value`; script nodes run callables; a json agent answers in
 its answer form, with one retry; an agent reading an image or audio sends it to
 its model as a content part, and an agent writing an image keeps the model's
 picture in :func:`~xmas.media.store`; a node with conditional or error edges
 routes by a :class:`Decision` after each visit; a join is a barrier that runs
-once per pass, after all its groups, where version 1 defers; and a subsystem runs a
+once per pass, after all its groups, where a plain system defers; and a subsystem runs a
 whole inner system as one node, on the outer run's meter.
 
 A ``for each`` chain compiles to three nodes around its head ``h``:
@@ -298,7 +298,7 @@ def pauses(mas: MAS) -> bool:
 
 
 def system_chains(mas: MAS) -> dict[str, Chain]:
-    """Return the system's ``for each`` chains by head; none in version 1."""
+    """Return the system's ``for each`` chains by head; none in a plain system."""
     return mas.info.chains if mas.info is not None else {}
 
 
@@ -350,7 +350,7 @@ def call(
 ) -> tuple[str, CallMeta | None]:
     """Make one metered model call.
 
-    With ``batch_error`` (a version 1 agent) a failed call raises as
+    With ``batch_error`` (a plain agent) a failed call raises as
     promptolution's batch call does, ``RuntimeError: LLM batch failed: ...``,
     whichever path the model takes; :func:`~xmas.errors.classify` reads the
     kind from the cause.
@@ -393,7 +393,7 @@ def wrap(mas: MAS, name: str, body: NodeBody, role: NodeRole = PLAIN_ROLE) -> Ca
     values; a node with a decision also writes where it goes in ``routes``. It
     emits a ``start`` and an ``end`` event on the meter.
 
-    In version 2 every record carries its visit number (among this node's
+    In a typed system every record carries its visit number (among this node's
     records in the state, so per item inside a chain), the chain item it worked
     on, and the retries it used: a kind the node's ``retry`` names runs the body
     again, on the same visit meter, while attempts are left. A visit that raises
@@ -402,7 +402,7 @@ def wrap(mas: MAS, name: str, body: NodeBody, role: NodeRole = PLAIN_ROLE) -> Ca
     stop cut after it made a call keeps one, with what its calls used and the
     answer received before the cut. When an error edge routes the error's kind,
     the visit takes it and writes only ``error`` (``{kind, message, node}``,
-    when ``role.writes_error``); otherwise the error goes on. Version 1 raises.
+    when ``role.writes_error``); otherwise the error goes on. A plain system raises.
 
     A subsystem whose inner run paused keeps no record yet: the node writes the
     paused thread under ``asks`` for the subsystem's wait node, which finishes the
@@ -520,7 +520,7 @@ class Visit:
         """Keep a failed visit's record and return its update; ``None`` when the error goes on.
 
         A contestant the win cut keeps a ``lost`` record. An error that ends
-        the run, or any error in version 1, keeps no record here.
+        the run, or any error in a plain system, keeps no record here.
         """
         if self.contest is not None and isinstance(error, RaceLost):
             return self.lost_race(error)
@@ -538,7 +538,7 @@ class Visit:
         return self.onward(failed, kind, target)
 
     def failed_record(self, error: BaseException, kind: ErrorKind, target: str | None) -> AgentRecord:
-        """Return the record of a version 2 visit that failed: no outputs, the route taken, and what it paid.
+        """Return the record of a typed visit that failed: no outputs, the route taken, and what it paid.
 
         The cost and tokens are those of every call the visit made; a script node's are
         ``0``, and a subsystem's those of its inner trace, which the record holds.
@@ -690,10 +690,13 @@ def render_prompt(
     return parts, rendered, inputs
 
 
-def agent_body(
-    mas: MAS, agent: Agent, llm: BaseLLM, count_tokens: Callable[[str], float], types: Mapping[str, ValueType]
-) -> NodeBody:
+def agent_body(mas: MAS, agent: Agent, types: Mapping[str, ValueType]) -> NodeBody:
     """Build what an agent does in one visit.
+
+    The agent's model is resolved on its first visit, not when the graph is
+    built, so a system runs without a model for an agent that never runs, and
+    one that does run without its model fails with :meth:`MAS.resolve_llm`'s
+    message.
 
     The prompt renders by :func:`render_prompt`. A json agent's prompt ends
     with its form's format block, and its answer is parsed into the value it
@@ -707,8 +710,10 @@ def agent_body(
     tools = mas.resolve_tools(agent) if agent.tools else None
     batch_error = mas.version != VERSION_2
     reads_run = mas.version == VERSION_2 and "run" in agent.reads.values()
+    model = model_on_first_use(mas, agent)
 
     def body(state: MASState, meter: VisitMeter) -> tuple[AgentRecord, dict[str, Any]]:
+        llm, count_tokens = model()
         template = state["prompts"].get(agent.name, agent.prompt)
         values = {**state["values"], "run": run_value(meter.run, mas)} if reads_run else state["values"]
         prompt, rendered, inputs = render_prompt(agent, template, values, types)
@@ -764,7 +769,7 @@ def agent_body(
             outputs={agent.output: render_value(value, written if paints else TEXT if form is None else JSON)},
             tool_calls=calls,
             usage=usage,
-            model=agent.model,
+            model=agent.model if agent.model is not None else mas.default_model,
             raw_response=response,
             rejected=rejected,
             **(meta.record_fields() if meta is not None else {}),
@@ -774,11 +779,23 @@ def agent_body(
     return body
 
 
+def model_on_first_use(mas: MAS, agent: Agent) -> Callable[[], tuple[BaseLLM, Callable[[str], float]]]:
+    """Return a function that resolves the agent's model and its token counter once, when first called."""
+    resolved: list[tuple[BaseLLM, Callable[[str], float]]] = []
+
+    def model() -> tuple[BaseLLM, Callable[[str], float]]:
+        if not resolved:
+            llm = mas.resolve_llm(agent)
+            resolved.append((llm, get_token_counter(llm)))
+        return resolved[0]
+
+    return model
+
+
 def node_body(mas: MAS, node: Agent | ScriptNode | SubsystemNode, types: Mapping[str, ValueType]) -> NodeBody:
     """Build what an agent, a script node or a subsystem does in one visit."""
     if isinstance(node, Agent):
-        llm = mas.resolve_llm(node)
-        return agent_body(mas, node, llm, get_token_counter(llm), types)
+        return agent_body(mas, node, types)
     return script_body(mas, node, types) if isinstance(node, ScriptNode) else subsystem_body(node, types)
 
 
@@ -1074,7 +1091,7 @@ def paid_inside(trace: Trace) -> dict[str, Any]:
 
 @dataclasses.dataclass(frozen=True)
 class Decision:
-    """Where a version 2 node with conditional or error edges goes after a visit.
+    """Where a typed node with conditional or error edges goes after a visit.
 
     Attributes:
         plain: Targets taken after every visit that did not fail.
@@ -1235,7 +1252,7 @@ def router(name: str, targets: dict[str, str]) -> Callable[[MASState], list[str]
 def cycle_router(
     mas: MAS, agent: Agent, back_targets: list[str], forward_targets: list[str]
 ) -> Callable[[MASState], list[str]]:
-    """Build the branch decision for a version 1 agent that closes a cycle.
+    """Build the branch decision for a plain agent that closes a cycle.
 
     The agent decides by what it wrote: emitting :data:`CONTINUE_MARKER` takes the
     back edge, anything else moves on. Two guards make the loop finite regardless
@@ -1253,7 +1270,7 @@ def cycle_router(
 
 
 def wire_v1(builder: StateGraph[MASState, Any, MASState, MASState], mas: MAS) -> None:
-    """Wire a version 1 graph: plain edges, and a :func:`cycle_router` for each agent that closes a cycle.
+    """Wire a plain graph: plain edges, and a :func:`cycle_router` for each agent that closes a cycle.
 
     A static edge set cannot express a loop: the edge back and the edge onward
     would both fire on every pass. Routing the two exclusively, on the looping
@@ -1279,7 +1296,7 @@ def wire_v2(
     deciding: set[str],
     waits: Mapping[str, str],
 ) -> None:
-    """Wire a version 2 graph: a deciding node routes by what its wrapper wrote, joins are barriers, the rest plain.
+    """Wire a typed graph: a deciding node routes by what its wrapper wrote, joins are barriers, the rest plain.
 
     Each chain becomes its three nodes (:func:`add_chain`); edges into its head
     land on the first, edges out of it leave from the last. Edges out of a
@@ -1521,9 +1538,9 @@ class ChainNodes:
 def compile_mas(mas: MAS) -> Any:
     """Compile a MAS topology into an executable graph.
 
-    In version 1, agents identified by :func:`xmas.graph.join_nodes` are
+    In a plain system, agents identified by :func:`xmas.graph.join_nodes` are
     deferred, so a node fed by predecessors at unequal depth runs once per
-    query rather than once per wave of arriving inputs. In version 2 a node
+    query rather than once per wave of arriving inputs. In a typed system a node
     with conditional or error edges gets a :class:`Decision`, a join is a
     barrier that runs its node once per pass, and a chain is its three nodes in
     place of its members, on :class:`ChainState`. A human is its asking node
@@ -1580,7 +1597,7 @@ def compile_mas(mas: MAS) -> Any:
 
 
 def reads(mas: MAS, value: str) -> bool:
-    """Return whether any agent, script node or predicate of a version 2 system reads ``value``."""
+    """Return whether any agent, script node or predicate of a typed system reads ``value``."""
     reads = {path[0] for predicate in mas.checked().predicates.values() for path in predicate.paths()}
     reads.update(*(agent.reads.values() for agent in mas.agents.values()))
     reads.update(*(script_maps(step, mas.resolve_callable(step)[0])[0].values() for step in mas.script_nodes.values()))
@@ -1610,7 +1627,7 @@ def kind_of(error: BaseException) -> ErrorKind:
 def build_trace(mas: MAS, query: str, records: list[AgentRecord], meter: RunMeter, **ending: Any) -> Trace:
     """Number a run's records and summarize its health; the budget entry is the meter owner's alone.
 
-    The meter owner's version 2 trace carries the run's id and the system's ``describe()`` id.
+    The meter owner's typed trace carries the run's id and the system's ``describe()`` id.
     """
     numbered = tuple(dataclasses.replace(record, step=index) for index, record in enumerate(records))
     values = mas.info.types if mas.info is not None else {"query", *(a.output for a in mas.agents.values())}
@@ -1713,10 +1730,10 @@ def run_state(
 ) -> Trace:
     """Run a MAS on its declared inputs with a given prompt set; a failure is recorded in the trace, not raised.
 
-    A version 2 system takes exactly its inputs, each fitting its type; a
+    A typed system takes exactly its inputs, each fitting its type; a
     :class:`~pathlib.Path` given for a media input is referenced where it is
     (:func:`~xmas.values.coerce_asset`), its sha256 checked whenever it is
-    read. A version 1 system takes text values, ``query`` among them as
+    read. A plain system takes text values, ``query`` among them as
     ``run`` gives it. ``on_event`` is called with each event of the run, on the
     run's threads. The trace's query is the ``query`` value, else the values as
     one line of JSON. ``run_id`` names the run, a new random id when ``None``.
@@ -2051,7 +2068,7 @@ def node_types(
 ) -> tuple[dict[str, ValueType], dict[str, ValueType]]:
     """Return what a node reads and writes, ``{value: type}``, as one visit in ``system`` sees them.
 
-    A version 1 system's values are text.
+    A plain system's values are text.
     """
     types = system.info.types if system.info is not None else {}
     if isinstance(node, Agent):

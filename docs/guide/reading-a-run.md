@@ -23,7 +23,7 @@ the run. A script node's record has kind `script`.
 A run ends with a status: `ok`, `failed` or `over_budget`. A failed run keeps
 every record that finished before the failure, and `trace.error_kind` says what kind it
 was. Cost is never guessed as zero. It comes from the endpoint's response, or from a
-price you give the model (`APILLM(price=TokenPrice(...))`, from `xmas.llms.meta`), or
+price you give the model (`APILLM(price=TokenPrice(...))`, both from `xmas`), or
 it stays `None`. A sum with one unknown part is unknown too, so `trace.cost_usd` is
 `None` when any record's cost is. A script node costs `0.0`, since it makes no model call.
 
