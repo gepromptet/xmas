@@ -31,7 +31,8 @@ comes with a test that would fail without it.
 
 ## Commit messages
 
-Enforced by `conventional-pre-commit`:
+Checked locally by the `conventional-pre-commit` commit-msg hook (CI does not check
+commit messages; PRs are squash-merged, so the PR title is what lands on `main`):
 
 ```
 <type>(<optional scope>): <description>
@@ -62,7 +63,9 @@ House rules the tools do not catch:
   rules. Strict mypy means no untyped defs and no implicit `Any`.
 - **Line length is 120.**
 - **Nothing starts with an underscore**, truly private or not: the public surface is each
-  module's `__all__` and the docs. `tests/test_naming.py` checks it.
+  module's `__all__` and the docs. `tests/test_naming.py` checks it. The only exceptions
+  are promptolution's hook names that xmas overrides (`HOOKS`) and four `MAS` methods only
+  xmas itself calls (`MAS_INTERNALS`), both listed in that test.
 - **No credentials, ever.** Configuration comes from the environment
   (`XMAS_BASE_URL`, `XMAS_API_KEY`). `.env` is gitignored and gitleaks scans every commit.
 - **No run artifacts.** Results, logs, checkpoints and datasets stay out of the repo.
@@ -73,13 +76,13 @@ House rules the tools do not catch:
 
 Add runtime dependencies with `uv add <pkg>`, tooling with
 `uv add --dev <pkg>`, and backend-specific ones with
-`uv add --optional <extra> <pkg>`. All of them update `pyproject.toml`. `uv.lock` is
-not committed: it stays local, and CI resolves from `pyproject.toml`.
+`uv add --optional <extra> <pkg>`. All of them update `pyproject.toml` and `uv.lock`. `uv.lock` is
+committed: CI installs with `uv sync --locked`, so commit it together with `pyproject.toml`.
 
 Keep the runtime dependency list short. `promptolution` is a deliberate hard dependency
 (xmas subclasses its base classes); anything heavy goes behind an extra.
 
-Note that promptolution 2.2.3 declares `>=3.10,<3.13`, so xmas is pinned to Python 3.12
+Note that promptolution 2.3 declares `>=3.10,<3.13`, so xmas is pinned to Python 3.12
 until promptolution widens its supported range.
 
 ## Versioning

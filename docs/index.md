@@ -1,8 +1,8 @@
 # xmas
 
 xmas is the multi-agent sibling of
-[promptolution](https://github.com/gepromptet/promptolution). It keeps the same five
-nouns, Task, Predictor, LLM, Optimizer and ExperimentConfig, and lifts them one level:
+[promptolution](https://github.com/gepromptet/promptolution). It keeps the same four
+nouns, Task, Predictor, LLM and Optimizer, and lifts them one level:
 the multi-agent system itself is the Predictor, and its per-agent prompts, its topology
 and its per-node model bindings are all optimizable components. A single-agent system is
 the exact degenerate case, so promptolution's optimizers plug in unchanged.
