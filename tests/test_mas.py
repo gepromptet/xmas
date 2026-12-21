@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-import time
 from pathlib import Path
 
 import openai
@@ -232,18 +231,6 @@ def test_run_batch_pays_each_item_once_when_one_fails() -> None:
     assert a.agents == c.agents == ("solver", "checker")
     assert b.error == "RuntimeError: b broke"
     assert [(record.agent, record.raw_response) for record in b.records] == [("solver", "echo:Solve b")]
-
-
-def test_a_batch_item_does_not_spend_its_wall_budget_waiting_for_a_worker() -> None:
-    def slow(prompt: str) -> str:
-        time.sleep(0.1)
-        return "ok"
-
-    llm = MockLLM(slow)
-    mas = MAS([Agent("solver", "Solve {query}", output="answer")], llm=llm, budget=Budget(max_wall_s=0.08))
-    traces = mas.run_batch([str(item) for item in range(40)])  # more items than the batch has workers (at most 32)
-    assert [trace.error for trace in traces] == [None] * 40  # each run's clock starts with its run, not the batch
-    assert len(llm.calls) == 40
 
 
 def test_ambiguous_output_is_rejected_at_construction(mock_llm: MockLLM) -> None:

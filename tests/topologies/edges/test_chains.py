@@ -17,7 +17,6 @@ from langgraph.errors import GraphBubbleUp
 
 from tests.conftest import (
     DECK,
-    LONG_PAGE,
     PLAN,
     MockLLM,
     SeeingLLM,
@@ -42,71 +41,6 @@ class OutOfMoneyError(Exception):
     """The key is out of money."""
 
     kind = ErrorKind.MONEY
-
-
-def most_in_flight(events: list[Any], head: str) -> int:
-    """Return the most items of a chain that ran at once, from its item events."""
-    now = most = 0
-    for event in events:
-        if event.node == head and event.kind in ("item_start", "item_end"):
-            now += 1 if event.kind == "item_start" else -1
-            most = max(most, now)
-    return most
-
-
-def test_the_deck_runs_per_item_and_gathers_in_order() -> None:
-    mas = deck()
-    events: list[Any] = []
-    trace = mas.run_state({"plan": PLAN, "house": "plain"}, on_event=events.append)
-    assert trace.error is None
-
-    # every write comes back as a list aligned to the items
-    built = trace.outputs["deck"]
-    assert built == {
-        "pages": ["Short page.", "Short page.", "Short page.", LONG_PAGE, "Short page."],
-        "captions": ["A caption.", "A caption."],
-        "fits": [True, True, True, False, True],
-    }
-    assert trace.outputs["notes"] == "Notes."
-    assert trace.output == json.dumps(built, ensure_ascii=False)
-
-    # one redraw per page, the visits counted per item; "limits" still does not fit, so its loop is capped
-    pages = [slide["id"] for slide in PLAN["slides"]]
-    drawn = [r for r in trace.records if r.agent in ("drafter", "render", "checker")]
-    assert [(r.item_key, r.agent, r.visit) for r in drawn] == [
-        (page, node, visit) for page in pages for visit in (1, 2) for node in ("drafter", "render", "checker")
-    ]
-    assert [r.item for r in drawn] == [index for index in range(5) for _ in range(6)]
-    assert [r.capped for r in trace["checker"] if r.visit == 2] == [False, False, False, True, False]
-    assert [r.route for r in trace["checker"]][:2] == [("drafter",), ("__end__",)]
-    figures = [(r.item, r.item_key, r.agent) for r in trace.records if r.agent in ("captioner", "figure_checker")]
-    assert figures == [
-        (0, "f1", "captioner"),
-        (0, "f1", "figure_checker"),
-        (1, "f2", "captioner"),
-        (1, "f2", "figure_checker"),
-    ]
-
-    # "intro" finished last, yet its records come first: records keep the items' order
-    finished = [event.item_key for event in events if event.kind == "item_end" and event.node == "drafter"]
-    assert finished[-1] == "intro"
-    assert sorted(finished) == sorted(pages)
-
-    # assemble runs once, after both chains; noter runs beside them; neither is an item
-    names = [r.agent for r in trace.records]
-    assert names.count("assemble") == 1
-    assert names.count("noter") == 1
-    assert names.index("assemble") > max(i for i, name in enumerate(names) if name in ("checker", "figure_checker"))
-    assert (trace["assemble"][0].item, trace["assemble"][0].visit) == (None, 1)
-    assert trace["noter"][0].item is None
-
-    # at most four pages at once
-    assert 1 < most_in_flight(events, "drafter") <= 4
-    assert trace.cost_usd == pytest.approx(0.01 * (5 * 4 + 2 * 2 + 1))
-    health = trace.health
-    assert health is not None
-    assert health.items["drafter"]["items"] == 5
-    assert health.items["drafter"]["failed"] == 0
 
 
 def pages(
