@@ -21,6 +21,7 @@ from typing import Any
 import httpx2
 import pytest
 from openai.types.chat import ChatCompletion
+from promptolution.llms.base_llm import BaseLLM
 
 from xmas import MAS, Agent, Budget, TokenUsage
 from xmas.budget import RUNNING, SLICE_S, RunMeter, cancel_flag, contestant
@@ -993,3 +994,43 @@ def test_a_streamed_visit_records_its_time_to_first_token(tmp_path: Path) -> Non
     assert trace.run_id is not None
     calls = mas.runs().calls(trace.run_id)
     assert [call["ttft_s"] is not None for call in calls] == [True, False]
+
+
+def test_a_contestant_that_loses_before_its_call_costs_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    # careful is held back until quick has answered, so it loses before its model call starts
+    answered = threading.Event()
+
+    class Announcing(PollingLLM):
+        def generate_with_meta(self, prompt: str, system_prompt: str = "") -> tuple[str, CallMeta]:
+            answer = super().generate_with_meta(prompt, system_prompt)
+            if prompt.startswith("Quick"):
+                answered.set()
+            return answer
+
+    model = Announcing(lambda prompt: 0.0)
+    mas = racing(model)
+    resolve = mas.resolve_llm
+    won = threading.Event()
+
+    def late(agent: Agent) -> BaseLLM:
+        if agent.name == "careful":
+            assert answered.wait(30)
+            assert won.wait(30)
+        return resolve(agent)
+
+    win = RunMeter.win
+
+    def announce(self: RunMeter, contest: str, name: str) -> bool:
+        result = win(self, contest, name)
+        won.set()
+        return result
+
+    monkeypatch.setattr(mas, "resolve_llm", late)
+    monkeypatch.setattr(RunMeter, "win", announce)
+    trace = mas.run_state({"query": "q"})
+    assert trace.status == "ok"
+    (careful,) = trace["careful"]
+    assert (careful.lost, careful.raw_response, careful.outputs) == (True, "", {})
+    assert (careful.cost_usd, careful.tokens) == (0.0, TokenUsage())
+    assert not any(call.startswith("Careful") for call in model.calls)
+    assert trace.cost_usd is not None

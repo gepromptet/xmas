@@ -566,8 +566,14 @@ class Visit:
         )
 
     def lost_race(self, error: RaceLost) -> dict[str, Any]:
-        """Keep the ``lost`` record of a contestant whose call the win cut: what it paid and the answer so far."""
+        """Keep the ``lost`` record of a contestant whose call the win cut: what it paid and the answer so far.
+
+        A contestant that lost before it made any call paid nothing: its cost is ``0.0`` and its tokens are zero,
+        not unknown, so the run's cost stays known.
+        """
         record = self.failed_record(error, ErrorKind.STOPPED, None)
+        if not self.visit.metas and self.visit.inner is None:
+            record = dataclasses.replace(record, cost_usd=0.0, tokens=TokenUsage())
         record = dataclasses.replace(record, error=None, error_kind=None, raw_response=error.text, lost=True)
         return self.end(dataclasses.replace(record, route=()), "lost", routes={self.name: []})
 
