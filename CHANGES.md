@@ -6,6 +6,8 @@ On PyPI the package is `extreme-mas`: `pip install extreme-mas` (with MCP tools:
 
 What a user of xmas can do now that they could not before:
 
+- Keep the run log private: when xmas creates the run store, its folder is readable only by you (0700) and the database file only by you (0600). Every run is logged to `~/.local/share/xmas/runs.sqlite` unless you pass `store=":memory:"`.
+- Print an `MCPTools` object without leaking credentials: its repr hides the password, token, query and fragment of the server address.
 - Give a system a budget: `MAS(..., budget=Budget(max_cost_usd=2.0, max_wall_s=600, max_calls=40))`. A call starts only while the run is below every limit, so a budget of 0 spends nothing. When a limit is reached the run ends with status `over_budget` instead of an exception, and the message names the limit, the amount and the call it refused. A subsystem spends from the budget of the system around it.
 - Read what every call cost: each record carries latency, cost in USD, the provider's token counts (cached and reasoning tokens included where the provider reports them), the finish reason, the error kind, the model that actually served the call, next to its binding name, and the provider's completion id. Cost is never guessed as zero: it comes from the response when the gateway reports it, else from a price per model you pass to the client (`APILLM(price=TokenPrice(...))`), else it is unknown, and a sum with one unknown part is unknown. A cost budget refuses the next call while a cost is unknown and has no price.
 - See which model ran: a record's `model` is the agent's binding name, or the system's `default_model` when the agent has none, instead of `None`.
