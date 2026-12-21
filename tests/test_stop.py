@@ -35,7 +35,8 @@ from xmas.llms.meta import CallMeta, TokenPrice
 from xmas.topologies.edges.edge import Edge, EdgeKind
 from xmas.topologies.graph import END
 from xmas.topologies.nodes.human import HumanNode, Question
-from xmas.topologies.nodes.script import ScriptNode, SubsystemNode
+from xmas.topologies.nodes.script import ScriptNode
+from xmas.topologies.nodes.subsystem import SubsystemNode
 
 from .conftest import META, MockLLM, add, answer
 

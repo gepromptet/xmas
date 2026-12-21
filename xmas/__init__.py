@@ -32,7 +32,8 @@ from xmas.topologies.edges.edge import Edge, EdgeKind
 from xmas.topologies.graph import END, START
 from xmas.topologies.nodes.agent import Agent
 from xmas.topologies.nodes.human import Asker, HumanNode, Pause, Question, answer_value
-from xmas.topologies.nodes.script import ScriptNode, SubsystemNode
+from xmas.topologies.nodes.script import ScriptNode
+from xmas.topologies.nodes.subsystem import SubsystemNode
 from xmas.values import JSON, TEXT, ValueType
 
 if TYPE_CHECKING:  # pragma: no cover

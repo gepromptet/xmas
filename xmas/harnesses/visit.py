@@ -33,7 +33,8 @@ from xmas.topologies.edges.edge import ANY_ERROR, Edge, EdgeKind
 from xmas.topologies.edges.predicates import Context, Predicate
 from xmas.topologies.nodes.agent import Agent
 from xmas.topologies.nodes.human import HumanNode
-from xmas.topologies.nodes.script import ScriptNode, SubsystemNode
+from xmas.topologies.nodes.script import ScriptNode
+from xmas.topologies.nodes.subsystem import SubsystemNode
 
 if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Callable, Mapping

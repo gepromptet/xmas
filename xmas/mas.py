@@ -45,7 +45,8 @@ from xmas.topologies.graph import (
 from xmas.topologies.nodes.agent import Agent
 from xmas.topologies.nodes.human import Asker, HumanNode
 from xmas.topologies.nodes.prompts import decode_prompts, encode_prompts
-from xmas.topologies.nodes.script import ScriptNode, SubsystemNode
+from xmas.topologies.nodes.script import ScriptNode
+from xmas.topologies.nodes.subsystem import SubsystemNode
 from xmas.values import TEXT, ValueType, parse_type
 
 if TYPE_CHECKING:  # pragma: no cover

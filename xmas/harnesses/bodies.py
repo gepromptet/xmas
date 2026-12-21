@@ -15,7 +15,7 @@ from xmas.harnesses.records.trace import AgentRecord
 from xmas.harnesses.tools import run_script
 from xmas.topologies.check import script_maps
 from xmas.topologies.nodes.agent import Agent
-from xmas.topologies.nodes.script import ScriptNode, SubsystemNode
+from xmas.topologies.nodes.script import ScriptNode
 from xmas.values import JSON, ValueType, plain, render_value
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -23,6 +23,7 @@ if TYPE_CHECKING:  # pragma: no cover
 
     from xmas.harnesses.budget import VisitMeter
     from xmas.mas import MAS
+    from xmas.topologies.nodes.subsystem import SubsystemNode
 from xmas.harnesses.agent_calls import agent_body
 from xmas.harnesses.asking import alone, open_questions
 from xmas.harnesses.results import failed_trace, records_since, trace_from_state

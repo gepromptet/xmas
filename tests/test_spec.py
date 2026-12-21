@@ -47,7 +47,8 @@ from xmas.topologies.nodes.human import (
     fill,
     question_id,
 )
-from xmas.topologies.nodes.script import ScriptNode, SubsystemNode
+from xmas.topologies.nodes.script import ScriptNode
+from xmas.topologies.nodes.subsystem import SubsystemNode
 from xmas.values import ValueType
 
 from .conftest import (

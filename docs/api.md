@@ -363,7 +363,7 @@ typed system as one node: `reads` maps its inputs from outer values,
 `writes` its values back out. It spends from the outer budget, and its record
 holds the inner trace (`Trace.walk()` yields every record with its subsystem path).
 
-::: xmas.topologies.nodes.script.SubsystemNode
+::: xmas.topologies.nodes.subsystem.SubsystemNode
 
 `frozen: true` on a node (`Agent(..., frozen=True)`) keeps it as it is through every
 optimizer: no prompt, model, read, write or edge of it changes, none removes it.

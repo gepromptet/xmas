@@ -71,7 +71,8 @@ if TYPE_CHECKING:  # pragma: no cover
     from xmas.harnesses.records.trace import Event, Trace
     from xmas.mas import MAS
     from xmas.topologies.nodes.agent import Agent
-    from xmas.topologies.nodes.script import ScriptNode, SubsystemNode
+    from xmas.topologies.nodes.script import ScriptNode
+    from xmas.topologies.nodes.subsystem import SubsystemNode
 from xmas.harnesses.asking import answered, build_human_nodes, keep, open_questions, resume_map
 from xmas.harnesses.bodies import node_body, raw, subsystem_body, subsystem_wait
 from xmas.harnesses.results import build_trace, failed_trace, trace_from_state

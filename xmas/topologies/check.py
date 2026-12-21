@@ -43,7 +43,8 @@ from xmas.topologies.nodes.agent import Agent
 from xmas.topologies.nodes.forms import compile_form
 from xmas.topologies.nodes.human import ANSWER_FIELDS, COMMON_FIELDS, HumanNode, template_paths
 from xmas.topologies.nodes.prompts import extract_placeholders
-from xmas.topologies.nodes.script import ScriptNode, SubsystemNode
+from xmas.topologies.nodes.script import ScriptNode
+from xmas.topologies.nodes.subsystem import SubsystemNode
 from xmas.values import JSON, KINDS, LIST_PREFIX, TEXT, ValueType, asset_kind, fits, parse_type
 
 if TYPE_CHECKING:  # pragma: no cover
