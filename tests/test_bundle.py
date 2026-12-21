@@ -24,7 +24,7 @@ import pytest
 import yaml
 from promptolution.llms.base_llm import BaseLLM
 
-import xmas.mas
+import xmas.bundles.loading
 from xmas import MAS, Agent
 from xmas.bundles import bundle as mas_bundle
 from xmas.bundles.bundle import LOCK, Lock, compare, dump_prompt, lock_of, parse_prompt, read
@@ -1030,14 +1030,16 @@ def test_the_command_line_runs(tmp_path: Path, clean_env: pytest.MonkeyPatch, ou
     clean_env.setenv("XMAS_BASE_URL", "http://127.0.0.1:9/v1")
     clean_env.setenv("XMAS_MODELS", "text-model,writer-model,judge-model")
     scripted = {**deck_llms(), "text-model": MockLLM(lambda p: "Rayleigh.", meta=True)}
-    clean_env.setattr(xmas.mas, "build_llms", lambda names, models, config: scripted)
+    clean_env.setattr(xmas.bundles.loading, "build_llms", lambda names, models, config: scripted)
     answered = out(0, "run", str(hello), "--query", "Why?", "--budget", "1")
     assert re.fullmatch(r"Rayleigh\.\nok: 1 model calls, 0\.0100 USD, \d+\.\d s\n", answered)
     ran = out(0, "run", str(path), "--input", f"plan={json.dumps(PLAN)}", "--input", "house=plain")
     assert json.loads(ran.split("\nok: ")[0])["notes"] == "Notes."
     assert "--input takes NAME=VALUE" in out(2, "run", str(path), "--input", "nope=1")
     assert "a json input is JSON" in out(2, "run", str(path), "--input", "plan={", "--input", "house=plain")
-    clean_env.setattr(xmas.mas, "build_llms", lambda names, models, config: {"text-model": MockLLM(answers=[])})
+    clean_env.setattr(
+        xmas.bundles.loading, "build_llms", lambda names, models, config: {"text-model": MockLLM(answers=[])}
+    )
     assert "IndexError" in out(1, "run", str(hello), "--query", "Why?").splitlines()[-1]
     clean_env.setenv("XMAS_MODELS", "writer-model")
     refused = out(1, "run", str(hello), "--query", "Why?")
@@ -1050,7 +1052,7 @@ def test_the_command_line_verifies(tmp_path: Path, clean_env: pytest.MonkeyPatch
     hello = tmp_path / "hello.mas"
     out(0, "init", str(hello))
     scripted = {**deck_llms(), "text-model": MockLLM(lambda p: "Rayleigh.", meta=True)}
-    clean_env.setattr(xmas.mas, "build_llms", lambda names, models, config: scripted)
+    clean_env.setattr(xmas.bundles.loading, "build_llms", lambda names, models, config: scripted)
     assert out(0, "verify", str(hello)).splitlines()[-1] == "ok: level 1"
     assert (
         out(0, "verify", str(hello), "--level", "2", "--strict").splitlines()[-1] == "ok: 1 example passed, 0.0100 USD"

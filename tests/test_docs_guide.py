@@ -26,9 +26,9 @@ import yaml
 from promptolution.llms.base_llm import BaseLLM
 
 import xmas
+import xmas.bundles.loading
 import xmas.bundles.verify
 import xmas.config
-import xmas.mas
 import xmas.tasks
 from xmas import (
     MAS,
@@ -1440,7 +1440,7 @@ def configured_endpoint(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Mock
 
     monkeypatch.setattr(xmas.config, "read_catalogue", listed)
     monkeypatch.setattr(xmas.bundles.verify, "read_catalogue", listed)
-    monkeypatch.setattr(xmas.mas, "build_llms", lambda names, models, config: dict.fromkeys(names, llm))
+    monkeypatch.setattr(xmas.bundles.loading, "build_llms", lambda names, models, config: dict.fromkeys(names, llm))
     return llm
 
 

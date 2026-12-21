@@ -179,7 +179,7 @@ class GraphUpdater:
             budget=mas.budget,
             asker=mas.asker,
             store=mas.store,
-            **mas.v2_kwargs(),
+            **mas._typed_kwargs(),
         )
 
     def output_of(self, mas: MAS, name: str) -> str:

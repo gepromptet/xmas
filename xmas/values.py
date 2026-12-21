@@ -16,9 +16,12 @@ import math
 import typing
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from xmas.media import ASSET_KINDS, Kind, Ref, Store, fits_kind
+
+if TYPE_CHECKING:  # pragma: no cover
+    from collections.abc import Mapping
 
 __all__ = [
     "ASSET_TYPES",
@@ -26,6 +29,7 @@ __all__ = [
     "JSON",
     "KINDS",
     "LIST_PREFIX",
+    "QUERY_ONLY",
     "TEXT",
     "ValueType",
     "asset_kind",
@@ -36,6 +40,8 @@ __all__ = [
     "plain",
     "render_value",
     "type_of_hint",
+    "type_words",
+    "typed",
 ]
 
 
@@ -74,6 +80,8 @@ TEXT = ValueType("text")
 
 JSON = ValueType("json")
 """Plain JSON data."""
+
+QUERY_ONLY = {"query": TEXT}
 
 FILE = ValueType("file")
 """Any :class:`~xmas.media.Ref`."""
@@ -282,3 +290,13 @@ def mapping_problem(value: dict[Any, Any], path: str) -> str | None:
 def join(path: str, step: int | str) -> str:
     """Return ``path`` one item or key deeper, such as ``counts.words``."""
     return f"{path}.{step}" if path else str(step)
+
+
+def typed(types: Mapping[str, str | ValueType]) -> dict[str, ValueType]:
+    """Read ``{name: type}``, each type a word or a :class:`~xmas.values.ValueType`."""
+    return {name: vtype if isinstance(vtype, ValueType) else parse_type(vtype) for name, vtype in types.items()}
+
+
+def type_words(types: Mapping[str, ValueType]) -> dict[str, str]:
+    """Write ``{name: type}`` as type words."""
+    return {name: str(vtype) for name, vtype in types.items()}

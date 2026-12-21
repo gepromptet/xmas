@@ -1427,7 +1427,7 @@ def test_humans_and_races_round_trip() -> None:
     copied = held.copy()
     assert (copied.asker, copied.store, copied.human_nodes) == (asker, store, held.human_nodes)
     assert copied.to_dict() == spec
-    assert held.v2_kwargs()["human_nodes"] == tuple(held.human_nodes.values())
+    assert held._typed_kwargs()["human_nodes"] == tuple(held.human_nodes.values())
     assert held.runs() is store
     assert isinstance(mas.runs(), Store)
     assert mas.runs() is mas.runs()
