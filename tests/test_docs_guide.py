@@ -30,6 +30,7 @@ import xmas.bundles.loading
 import xmas.bundles.verify
 import xmas.config
 import xmas.tasks
+from tests.harnesses.test_stop import PollingLLM
 from xmas import (
     MAS,
     Agent,
@@ -59,7 +60,6 @@ from xmas.llms import APILLM
 from xmas.topologies.edges.predicates import Context, parse_predicate
 
 from .conftest import PNG, MockLLM, PaintingLLM, SeeingLLM, req
-from .test_stop import PollingLLM
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT / "docs" / "guide"
