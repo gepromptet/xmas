@@ -30,6 +30,7 @@ from xmas.topologies.edges.chains import ChainShape, ForEach
 from xmas.topologies.edges.edge import Edge, EdgeKind, dump_edges, parse_edges
 from xmas.topologies.edges.predicates import parse_predicate
 from xmas.topologies.graph import (
+    CONTINUE_MARKER,
     END,
     SENTINELS,
     START,
@@ -1213,7 +1214,7 @@ class MAS(BasePredictor):
         source, target = pair
         item: dict[str, Any] = {"from": source, "to": target, "kind": EdgeKind.PLAIN.value}
         if loop:
-            item.update(kind="loop", when=f"{runtime.CONTINUE_MARKER} in output", max_visits=self.max_visits)
+            item.update(kind="loop", when=f"{CONTINUE_MARKER} in output", max_visits=self.max_visits)
         elif edge is not None:
             item["kind"] = edge.kind.value
             fields = {"when": edge.when, "max_visits": edge.max_visits, "switch": edge.switch, "case": edge.case}

@@ -37,8 +37,8 @@ from typing import TYPE_CHECKING, Any
 
 from xmas.bundles.bundle import LOCK, Lock, check_lock, code_hashes, dump_yaml, outside, put, read, read_yaml, relock
 from xmas.harnesses.budget import Budget
-from xmas.harnesses.run import node_owner, node_types
 from xmas.media import Ref, store
+from xmas.topologies.check import node_owner, node_types
 from xmas.topologies.nodes.agent import Agent
 from xmas.topologies.nodes.forms import compile_form
 from xmas.topologies.nodes.script import ScriptNode

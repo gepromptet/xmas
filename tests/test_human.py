@@ -552,7 +552,7 @@ def test_early_answers(monkeypatch: pytest.MonkeyPatch) -> None:
                 gated_mas.answer("e2", {question: {"approved": True, **TOM}})
         return real(value)
 
-    monkeypatch.setattr("xmas.harnesses.run.interrupt", landing)
+    monkeypatch.setattr("xmas.harnesses.asking.interrupt", landing)
     assert run(gated_mas, {"query": "q"}, "e2").status == "ok"
     monkeypatch.undo()
 

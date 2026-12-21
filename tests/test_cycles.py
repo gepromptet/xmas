@@ -13,7 +13,16 @@ import pytest
 
 import xmas.harnesses.run as engine
 from xmas import MAS, Agent
-from xmas.topologies.graph import END, SENTINELS, START, back_edges, build_graph, forward_predecessors, join_nodes
+from xmas.topologies.graph import (
+    CONTINUE_MARKER,
+    END,
+    SENTINELS,
+    START,
+    back_edges,
+    build_graph,
+    forward_predecessors,
+    join_nodes,
+)
 
 from .conftest import MockLLM
 
@@ -83,7 +92,7 @@ def test_join_detection_ignores_back_edges() -> None:
 
 
 def test_a_cycle_terminates_when_the_agent_stops_asking_for_another_pass() -> None:
-    llm = scripted(["draft-1", f"{engine.CONTINUE_MARKER} not yet", "draft-2", "looks good"])
+    llm = scripted(["draft-1", f"{CONTINUE_MARKER} not yet", "draft-2", "looks good"])
     mas = MAS(agents=loop_agents(), edges=LOOP, llm=llm, max_steps=25)
 
     trace = mas.run("2+2?")
@@ -105,7 +114,7 @@ def test_a_cycle_runs_once_when_no_agent_asks_to_continue() -> None:
 def test_a_prompt_that_always_loops_stops_at_the_visit_cap() -> None:
     # The failure an optimizer eventually proposes: a prompt that emits the
     # marker unconditionally. The run must still end, and end with an answer.
-    mas = MAS(agents=loop_agents(), edges=LOOP, llm=scripted([f"{engine.CONTINUE_MARKER} again"]), max_steps=50)
+    mas = MAS(agents=loop_agents(), edges=LOOP, llm=scripted([f"{CONTINUE_MARKER} again"]), max_steps=50)
 
     trace = mas.run("2+2?")
 

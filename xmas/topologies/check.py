@@ -64,7 +64,10 @@ __all__ = [
     "SENT",
     "SystemInfo",
     "check_system",
+    "node_owner",
+    "node_types",
     "script_maps",
+    "system_chains",
 ]
 
 
@@ -1006,3 +1009,51 @@ def pausing_nodes(mas: MAS, flow_nodes: list[str], heads: dict[str, ChainShape])
         for name in flow_nodes
         if any(pauses(mas, node) for node in (heads[name].nodes if name in heads else (name,)))
     )
+
+
+def system_chains(mas: MAS) -> dict[str, Chain]:
+    """Return the system's ``for each`` chains by head; none in a plain system."""
+    return mas.info.chains if mas.info is not None else {}
+
+
+def node_owner(mas: MAS, node: str) -> MAS:
+    """Return the system that runs ``node``: ``mas``, or for a member of a ``for each`` chain the system an item runs.
+
+    Raises:
+        ValueError: For a node inside a subsystem, whose example belongs to the subsystem's
+            system, or a name that is no node at all.
+    """
+    for chain in system_chains(mas).values():
+        if node in chain.nodes:
+            return chain.system
+    if node in mas.nodes:
+        return mas
+    for box in mas.subsystem_nodes.values():
+        try:
+            node_owner(box.system, node)
+        except ValueError:
+            continue
+        raise ValueError(
+            f"node {node!r} sits inside subsystem {box.name!r}: give the example to the subsystem's system"
+        )
+    raise ValueError(f"{node!r} is no node of the system; its nodes: {sorted(mas.nodes)}")
+
+
+def node_types(
+    system: MAS, node: Agent | ScriptNode | SubsystemNode | HumanNode
+) -> tuple[dict[str, ValueType], dict[str, ValueType]]:
+    """Return what a node reads and writes, ``{value: type}``, as one visit in ``system`` sees them.
+
+    A plain system's values are text.
+    """
+    types = system.info.types if system.info is not None else {}
+    if isinstance(node, Agent):
+        reads, writes = list(node.reads.values()), [node.output]
+    elif isinstance(node, ScriptNode):
+        read_map, write_map = script_maps(node, system.resolve_callable(node)[0])
+        reads, writes = list(read_map.values()), list(write_map.values())
+    elif isinstance(node, SubsystemNode):
+        return node.types()
+    else:
+        reads, writes = list(node.reads.values()), [node.answer]
+    return {name: types.get(name, TEXT) for name in reads}, {name: types.get(name, TEXT) for name in writes}

@@ -31,10 +31,11 @@ from xmas.bundles.bundle import LOCK, LockDiff, check_lock, code_hashes, files_o
 from xmas.bundles.examples import FOLDER, UNSET, Check, Example, ExampleFile, parse_examples, run_checks, written
 from xmas.bundles.spec import VERSION_2
 from xmas.config import Catalogue, Config, read_catalogue, resolve_names
+from xmas.harnesses.agent_calls import render_prompt
 from xmas.harnesses.budget import Budget
-from xmas.harnesses.run import node_owner, node_types, render_prompt, run_node
+from xmas.harnesses.run import run_node
 from xmas.media import Ref
-from xmas.topologies.check import check_system
+from xmas.topologies.check import check_system, node_owner, node_types
 from xmas.topologies.nodes.forms import compile_form
 from xmas.topologies.nodes.human import HumanNode
 from xmas.values import JSON, TEXT, ValueType, asset_kind, check_value, parse_type

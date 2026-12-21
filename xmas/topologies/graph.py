@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection
 
 __all__ = [
+    "CONTINUE_MARKER",
     "END",
     "SENTINELS",
     "START",
@@ -41,6 +42,9 @@ END = "__end__"
 
 SENTINELS = (START, END)
 """The node names reserved by xmas; an agent may not use either."""
+
+CONTINUE_MARKER = "<continue>"
+"""Marker an agent emits to take a back edge instead of moving on."""
 
 
 def build_graph(
