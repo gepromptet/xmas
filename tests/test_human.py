@@ -19,6 +19,7 @@ from langgraph.checkpoint.serde.event_hooks import SerdeEvent, register_serde_ev
 from tests.conftest import MockLLM, SeeingLLM, req
 from xmas import MAS, Agent, Budget, ScriptNode, SubsystemNode
 from xmas.errors import ErrorKind, Stopped
+from xmas.harnesses.asking import ReplayAsker
 from xmas.harnesses.budget import RUNNING
 from xmas.harnesses.records.store import Store
 from xmas.harnesses.records.trace import Event, Trace
@@ -29,7 +30,7 @@ from xmas.optimizers.synthesis import MechanicalSynthesizer
 from xmas.optimizers.topology import TopologyBudget
 from xmas.topologies.edges.edge import Edge, EdgeKind
 from xmas.topologies.graph import END
-from xmas.topologies.nodes.human import HumanNode, Question, ReplayAsker
+from xmas.topologies.nodes.human import HumanNode, Question
 
 ROOT = Path(__file__).resolve().parents[1]
 TOM = {"who": "tom"}

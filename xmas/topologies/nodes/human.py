@@ -28,7 +28,6 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from typing import Any, Protocol, cast
 
-from xmas.harnesses.records.trace import Trace
 from xmas.values import TEXT, ValueType, check_value, parse_type, render_value
 
 __all__ = [
@@ -42,7 +41,6 @@ __all__ = [
     "HumanNode",
     "Pause",
     "Question",
-    "ReplayAsker",
     "answer_value",
     "fill",
     "question_id",
@@ -553,37 +551,6 @@ class Asker(Protocol):
 
     def ask(self, question: Question) -> Mapping[str, Any] | None:
         """Put a question to a person; return the answer when it is known at once."""
-
-
-class ReplayAsker:
-    """Answers questions from recorded traces, asking nobody: what an optimizer uses.
-
-    A question is answered by the human record of its node, item (key, else
-    index) and visit, from the first trace that holds one; a question with no
-    record, or whose recorded answer was a default taken on timeout, gets
-    ``None``. A human record's ``raw_response`` is its answer's JSON. A
-    replayed answer is given when it is asked, so its recorded ``answered_at``
-    is left out.
-    """
-
-    def __init__(self, traces: Trace | Iterable[Trace]) -> None:
-        """Index the human records of ``traces``, subsystems' inner records included."""
-        self.answers: dict[tuple[str, str | int | None, int | None], dict[str, Any]] = {}
-        for trace in [traces] if isinstance(traces, Trace) else traces:
-            for _, record in trace.walk():
-                if record.kind != "human" or record.error is not None:
-                    continue
-                where = record.item_key if record.item_key is not None else record.item
-                self.answers.setdefault((record.agent, where, record.visit), json.loads(record.raw_response))
-
-    def ask(self, question: Question) -> dict[str, Any] | None:
-        """Return the recorded answer to a question, or ``None``."""
-        where = question.item_key if question.item_key is not None else question.item
-        recorded = self.answers.get((question.node, where, question.visit))
-        if recorded is None or recorded.get("timed_out"):
-            return None
-        given = (*ANSWER_FIELDS[question.form], "who", "comment", EDITED)
-        return {key: value for key, value in recorded.items() if key in given}
 
 
 def field_problems(form: str, given: Mapping[str, Any], choices: Sequence[str] | None) -> Iterator[str]:

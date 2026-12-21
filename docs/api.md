@@ -663,7 +663,6 @@ further; the race fails with the last failure when every contestant failed.
         - Question
         - Pause
         - Asker
-        - ReplayAsker
         - answer_value
         - question_id
         - FORMS
@@ -671,6 +670,11 @@ further; the race fails with the last failure when every contestant failed.
         - COMMON_FIELDS
         - TIE
         - DEFAULT_LABELS
+
+::: xmas.harnesses.asking.ReplayAsker
+    options:
+      heading_level: 3
+      show_root_full_path: false
 
 ::: xmas.topologies.nodes.human.HumanNode
     options:

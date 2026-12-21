@@ -24,6 +24,7 @@ import yaml
 from xmas import END, MAS, START, Agent
 from xmas.convert import document_text
 from xmas.errors import RunStatus
+from xmas.harnesses.asking import ReplayAsker
 from xmas.harnesses.records.health import HealthSettings, summarize
 from xmas.harnesses.records.store import Store
 from xmas.harnesses.records.trace import AgentRecord, Event, Trace
@@ -42,7 +43,6 @@ from xmas.topologies.nodes.human import (
     HumanNode,
     Pause,
     Question,
-    ReplayAsker,
     answer_value,
     fill,
     question_id,

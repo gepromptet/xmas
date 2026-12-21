@@ -17,6 +17,7 @@ from xmas.bundles.examples import Check, Example
 from xmas.bundles.verify import VerifyFailed, VerifyReport, VerifyWarning
 from xmas.config import Config, ModelEntry, ModelNameWarning
 from xmas.errors import BadFormat, BudgetExceeded, ErrorKind, MissingModel, RaceLost, RunStatus, Stopped, XmasError
+from xmas.harnesses.asking import ReplayAsker
 from xmas.harnesses.budget import Budget, CancelFlag, cancel_flag
 from xmas.harnesses.records.health import Health, HealthSettings
 from xmas.harnesses.records.store import Store as RunStore
@@ -30,7 +31,7 @@ from xmas.topologies.edges.chains import ForEach
 from xmas.topologies.edges.edge import Edge, EdgeKind
 from xmas.topologies.graph import END, START
 from xmas.topologies.nodes.agent import Agent
-from xmas.topologies.nodes.human import Asker, HumanNode, Pause, Question, ReplayAsker, answer_value
+from xmas.topologies.nodes.human import Asker, HumanNode, Pause, Question, answer_value
 from xmas.topologies.nodes.script import ScriptNode, SubsystemNode
 from xmas.values import JSON, TEXT, ValueType
 
