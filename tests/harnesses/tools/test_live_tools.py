@@ -9,7 +9,7 @@ the fixture, never from ``XMAS_TOOLS_KEY``, so they need no tool credential.
 
 Both tests need a reachable docker daemon (the server runs each tool in a
 container) and skip without one. The fake-model test then runs in the default
-suite; the live one additionally needs Tom's gateway (``requires_gateway``).
+suite; the live one additionally needs a live gateway (``requires_gateway``).
 
 The live test's model is ``XMAS_LIVE_TOOLS_MODEL``, defaulting to the pinned
 ``MODEL`` of ``test_live_gateway``. Not every gateway route serves tools: when the

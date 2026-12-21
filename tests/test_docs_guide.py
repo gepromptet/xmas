@@ -1260,7 +1260,7 @@ def test_people_block_runs_as_written(capsys: pytest.CaptureFixture[str]) -> Non
     trace = gated.run_state({"query": "Why is the sky blue?"}, run_id="sky-1")
     print(trace.status, [question.id for question in trace.pause.questions])  # type: ignore[union-attr]  # paused ['sky-1/editor/1']
     print(trace.pause.questions[0].options)  # type: ignore[union-attr]  # ('Publish', 'Hold it')
-    done = gated.resume("sky-1", {"sky-1/editor/1": {"approved": True, "who": "tom"}})
+    done = gated.resume("sky-1", {"sky-1/editor/1": {"approved": True, "who": "alice"}})
     print(done.status, done.output)  # ok Published: Sunlight scatters off air.
 
     assert capsys.readouterr().out.splitlines() == [
@@ -1270,7 +1270,7 @@ def test_people_block_runs_as_written(capsys: pytest.CaptureFixture[str]) -> Non
     ]
     (record,) = done["editor"]
     assert (record.kind, record.cost_usd, record.inputs) == ("human", 0.0, {"draft": DRAFT})
-    assert json.loads(record.raw_response)["who"] == "tom"
+    assert json.loads(record.raw_response)["who"] == "alice"
     assert record.wait_s is not None
 
 
@@ -1312,11 +1312,11 @@ def test_people_claims_without_a_block() -> None:
     # an asker that replays recorded answers lets a system with people run unattended
     asked = gate()
     paused = asked.run_state({"query": QUERY}, run_id="r1")
-    done = asked.resume("r1", {paused.pause.questions[0].id: {"approved": True, "who": "tom"}})  # type: ignore[union-attr]
+    done = asked.resume("r1", {paused.pause.questions[0].id: {"approved": True, "who": "alice"}})  # type: ignore[union-attr]
     replayed = gate()
     replayed.asker = ReplayAsker([done])
     again = json.loads(replayed.run(QUERY).output)
-    assert (again["approved"], again["who"]) == (True, "tom")
+    assert (again["approved"], again["who"]) == (True, "alice")
 
 
 # ---------------------------------------------------------- docs/guide/human.md: Stop
