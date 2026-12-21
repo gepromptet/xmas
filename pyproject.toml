@@ -174,9 +174,8 @@ ban-relative-imports = "parents"
   # pytest passes parametrized booleans by name, and doubles mirror the call they stand in for.
   "FBT001", "FBT002", "FBT003",
 ]
-# These two mirror documentation code blocks line for line, prints and output comments included.
+# This one mirrors documentation code blocks line for line, prints and output comments included.
 "tests/test_docs_guide.py" = ["T201", "ERA001"]
-"tests/test_readme.py" = ["T201", "ERA001"]
 # The command line talks to its user through stdout.
 "xmas/cli.py" = ["T201"]
 # xmas.harnesses.records.trace is public API and always imported qualified, so it never hides the stdlib trace.
