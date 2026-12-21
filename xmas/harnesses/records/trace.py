@@ -14,6 +14,7 @@ strings, and a media value (a :class:`~xmas.media.Ref`) as its dict, so both
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, cast
 
 from xmas.errors import ErrorKind, RunStatus, status_for
@@ -34,6 +35,7 @@ __all__ = [
     "TokenUsage",
     "ToolCall",
     "Trace",
+    "timestamp",
 ]
 
 
@@ -437,3 +439,8 @@ class Event:
     def to_dict(self) -> dict[str, Any]:
         """Return the plain-data form, the fields that are set only."""
         return {key: value for key, value in asdict(self).items() if value is not None}
+
+
+def timestamp() -> str:
+    """Return the current time as ISO 8601 with an explicit UTC offset."""
+    return datetime.now(UTC).isoformat()

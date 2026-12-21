@@ -18,8 +18,7 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.types import CONNECTION_CLOSED, INVALID_REQUEST, REQUEST_TIMEOUT, CallToolResult, PaginatedRequestParams
 from mcp.types import Tool as McpTool
 
-from xmas.errors import XmasError
-from xmas.utils import retry_after_seconds
+from xmas.errors import XmasError, retry_after_seconds
 
 __all__ = [
     "McpSession",

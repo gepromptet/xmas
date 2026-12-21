@@ -26,8 +26,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, cast
 
 from xmas.errors import BudgetExceeded, EmptyResponse, RaceLost, Stopped
-from xmas.harnesses.records.trace import AgentRecord, Event, Trace
-from xmas.utils import timestamp
+from xmas.harnesses.records.trace import AgentRecord, Event, Trace, timestamp
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping

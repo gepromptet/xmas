@@ -15,9 +15,8 @@ import httpx
 import pytest
 
 from xmas.errors import XmasError
-from xmas.llms.api_llm import APILLM
+from xmas.llms.api_llm import APILLM, approximate_tokens
 from xmas.llms.call_log import CallLog, CallRecord
-from xmas.utils import approximate_tokens
 
 from .conftest import MockLLM
 

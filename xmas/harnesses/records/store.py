@@ -55,7 +55,7 @@ from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 
 from xmas.errors import ErrorKind, classify
 from xmas.harnesses.records.health import Flag, Health, summarize
-from xmas.harnesses.records.trace import AgentRecord, Event, Rejected, TokenUsage, ToolCall, Trace
+from xmas.harnesses.records.trace import AgentRecord, Event, Rejected, TokenUsage, ToolCall, Trace, timestamp
 from xmas.media import Ref
 from xmas.topologies.nodes.human import Pause, Question
 
@@ -243,10 +243,6 @@ def tuples(value: Any) -> Any:
                 changes[field.name] = fixed
         return replace(value, **changes) if changes else value
     return value
-
-
-def now_iso() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 @dataclass(frozen=True)
@@ -482,7 +478,7 @@ class Store(BaseCheckpointSaver[str]):
         totals: Mapping[str, Any] | None = None,
     ) -> RunRow:
         """Create or update a run's row; ``created_at`` stays as first saved, ``totals`` as last given."""
-        now = now_iso()
+        now = timestamp()
         self.execute(
             "INSERT INTO xmas_runs (run_id, system_id, status, created_at, updated_at, paused, totals)"
             " VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (run_id) DO UPDATE SET"
@@ -494,7 +490,7 @@ class Store(BaseCheckpointSaver[str]):
 
     def begin(self, run_id: str, system_id: str, query: str) -> RunRow:
         """Save a starting run's row, ``running``; a ``run_id`` saved already is refused with ``ValueError``."""
-        now = now_iso()
+        now = timestamp()
         try:
             self.execute(
                 "INSERT INTO xmas_runs (run_id, system_id, status, created_at, updated_at, query)"
@@ -631,7 +627,7 @@ class Store(BaseCheckpointSaver[str]):
                     node,
                     form,
                     json.dumps(dict(shown)),
-                    asked_at or now_iso(),
+                    asked_at or timestamp(),
                     deadline,
                     dump_json(payload),
                 ),
@@ -646,7 +642,7 @@ class Store(BaseCheckpointSaver[str]):
         """Record a question's answer, ``answered_at`` now unless given; raises ``KeyError`` for an unknown id."""
         rows = self.execute(
             "UPDATE xmas_questions SET answer = ?, who = ?, answered_at = ? WHERE question_id = ? RETURNING *",
-            (json.dumps(dict(answer)), who, answered_at or now_iso(), question_id),
+            (json.dumps(dict(answer)), who, answered_at or timestamp(), question_id),
         )
         if not rows:
             raise KeyError(f"no question {question_id!r}")
@@ -747,7 +743,7 @@ class RunLog:
                 self.run_id,
                 position,
                 boxed,
-                now_iso(),
+                timestamp(),
                 record.agent,
                 record.kind,
                 record.item,
@@ -843,10 +839,10 @@ class RunLog:
             " output = ?, error = ?, error_kind = ?, steps = ?, result = ? WHERE run_id = ?",
             (
                 status,
-                now_iso(),
+                timestamp(),
                 json.dumps(paused),
                 dump_json(totals),
-                None if status == "paused" else now_iso(),
+                None if status == "paused" else timestamp(),
                 trace.query,
                 trace.output,
                 trace.error,

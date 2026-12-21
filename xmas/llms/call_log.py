@@ -15,7 +15,7 @@ from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
-from xmas.utils import timestamp
+from xmas.harnesses.records.trace import timestamp
 
 __all__ = [
     "CallLog",
