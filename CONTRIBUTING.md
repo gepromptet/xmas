@@ -82,8 +82,9 @@ committed: CI installs with `uv sync --locked`, so commit it together with `pypr
 Keep the runtime dependency list short. `promptolution` is a deliberate hard dependency
 (xmas subclasses its base classes); anything heavy goes behind an extra.
 
-Note that promptolution 2.3 declares `>=3.10,<3.13`, so xmas is pinned to Python 3.12
-until promptolution widens its supported range.
+xmas supports Python 3.12 and newer; CI runs the tests on 3.12, 3.13 and 3.14. promptolution
+2.3 declares `>=3.10,<3.13`, which uv does not enforce on a dependency but pip does: on 3.13
+and newer, install with uv, or with `pip install --ignore-requires-python`.
 
 ## Versioning
 
