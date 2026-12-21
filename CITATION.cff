@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use xmas in your research, please cite it as below."
+message: "If you use xmas in your research, please cite the CANTANTE paper below."
 title: xmas
 abstract: >-
   A framework for building, running and optimizing multi-agent systems. A system is a
@@ -18,3 +18,16 @@ keywords:
   - agentic systems
 version: 0.1.0
 date-released: "2026-12-21"
+preferred-citation:
+  type: article
+  title: "CANTANTE: Optimizing Agentic Systems via Contrastive Credit Attribution"
+  authors:
+    - family-names: Zehle
+      given-names: Tom
+  year: 2026
+  journal: "arXiv preprint arXiv:2605.13295"
+  url: "https://arxiv.org/abs/2605.13295"
+  identifiers:
+    - type: other
+      value: "arXiv:2605.13295"
+      description: The arXiv identifier of the paper
