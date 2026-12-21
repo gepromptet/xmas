@@ -11,7 +11,7 @@ Note:
 """
 
 import importlib
-from typing import TYPE_CHECKING, Any
+import typing
 
 from xmas.bundles.examples import Check, Example
 from xmas.bundles.verify import VerifyFailed, VerifyReport, VerifyWarning
@@ -36,7 +36,7 @@ from xmas.topologies.nodes.script import ScriptNode
 from xmas.topologies.nodes.subsystem import SubsystemNode
 from xmas.values import JSON, TEXT, ValueType
 
-if TYPE_CHECKING:  # pragma: no cover
+if typing.TYPE_CHECKING:  # pragma: no cover
     from xmas.harnesses.tools.mcp import MCPTools
 
 __version__ = "0.0.0"
@@ -106,12 +106,13 @@ __all__ = [
 ]
 
 
-def __getattr__(name: str) -> Any:
+def __getattr__(name: str) -> type:
     """Import ``MCPTools`` on first use, so ``import xmas`` works without the ``mcp`` extra (PEP 562)."""
     if name == "MCPTools":
         try:
             module = importlib.import_module("xmas.harnesses.tools.mcp")
         except ImportError as error:
             raise ImportError("MCPTools needs the mcp extra: pip install 'xmas[mcp]'") from error
-        return module.MCPTools
+        found: type = module.MCPTools
+        return found
     raise AttributeError(f"module 'xmas' has no attribute {name!r}")
