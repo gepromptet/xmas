@@ -27,7 +27,7 @@ from xmas import MAS, Agent, Budget, TokenUsage
 from xmas.errors import BudgetExceeded, ErrorKind, RaceLost, RunStatus, Stopped, classify
 from xmas.harnesses.budget import RUNNING, SLICE_S, RunMeter, cancel_flag, contestant
 from xmas.harnesses.records.trace import Event
-from xmas.harnesses.run import BATCH_QUERIES
+from xmas.harnesses.state import BATCH_QUERIES
 from xmas.harnesses.tools import ToolCallRequest, tool
 from xmas.llms.api_llm import APILLM, assemble
 from xmas.llms.call_log import CallLog
