@@ -42,6 +42,7 @@ __all__ = [
     "ASSET_KINDS",
     "DOCUMENT_TYPES",
     "MAX_PART_BYTES",
+    "MEDIA_TYPES",
     "PRODUCIBLE",
     "TABLE_TYPES",
     "TEXT_ONLY",
@@ -57,6 +58,7 @@ __all__ = [
     "Table",
     "base_type",
     "fits_kind",
+    "guess_type",
     "kind_of",
     "store",
 ]
@@ -91,10 +93,55 @@ TABLE_TYPES = frozenset(
 )
 """Media types of the ``table`` kind."""
 
+MEDIA_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".wav": "audio/wav",
+    ".mp3": "audio/mpeg",
+    ".ogg": "audio/ogg",
+    ".flac": "audio/flac",
+    ".m4a": "audio/mp4",
+    ".pdf": "application/pdf",
+    ".doc": "application/msword",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".ppt": "application/vnd.ms-powerpoint",
+    ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ".odt": "application/vnd.oasis.opendocument.text",
+    ".odp": "application/vnd.oasis.opendocument.presentation",
+    ".md": "text/markdown",
+    ".markdown": "text/markdown",
+    ".html": "text/html",
+    ".htm": "text/html",
+    ".txt": "text/plain",
+    ".csv": "text/csv",
+    ".tsv": "text/tab-separated-values",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".xls": "application/vnd.ms-excel",
+}
+"""Media type per file extension for the types xmas handles, so a guess never depends on the host's mime table."""
+
+EXTENSIONS = {media_type: extension for extension, media_type in reversed(MEDIA_TYPES.items())}
+"""The usual extension per media type in :data:`MEDIA_TYPES`."""
+
 MAX_PART_BYTES = 20 * 1024 * 1024
 """The largest media value sent to a model in one content part."""
 
 REMOTE = ("http://", "https://")
+
+
+def guess_type(name: str) -> str:
+    """Return the media type of a file name from :data:`MEDIA_TYPES`, else Python's table, else a generic one."""
+    suffix = PurePosixPath(name).suffix.lower()
+    return MEDIA_TYPES.get(suffix) or mimetypes.guess_type(name)[0] or "application/octet-stream"
+
+
+def guess_extension(media_type: str) -> str:
+    """Return the usual extension of a media type, with its dot, or ``""`` when none is known."""
+    base = base_type(media_type)
+    return EXTENSIONS.get(base) or mimetypes.guess_extension(base) or ""
 
 
 def base_type(media_type: str) -> str:
@@ -165,7 +212,7 @@ class Ref:
         with resolved.open("rb") as handle:
             while chunk := handle.read(1 << 20):
                 digest.update(chunk)
-        guessed = mimetypes.guess_type(resolved.name)[0] or "application/octet-stream"
+        guessed = guess_type(resolved.name)
         return cls(str(resolved), media_type or guessed, resolved.stat().st_size, digest.hexdigest())
 
     @classmethod
@@ -268,7 +315,7 @@ class FileStore:
         if not isinstance(data, bytes):
             raise TypeError(f"A store keeps bytes, not {type(data).__name__}")
         sha256 = hashlib.sha256(data).hexdigest()
-        extension = PurePosixPath(name).suffix.lower() or mimetypes.guess_extension(media_type) or ""
+        extension = PurePosixPath(name).suffix.lower() or guess_extension(media_type)
         target = self.root / sha256[:2] / f"{sha256}{extension}"
         if not target.is_file():
             target.parent.mkdir(parents=True, exist_ok=True)
