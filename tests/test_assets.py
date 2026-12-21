@@ -386,3 +386,21 @@ def test_conversions(name: str, files: list[tuple[str, str, str | None]], expect
     ragged = file(tmp_path, "ragged.csv", "a,b\n1,2,3\n")
     with pytest.raises(ValueError, match=r"line 2 of ragged\.csv does not have the header's 2 fields"):
         table_rows(ragged)
+
+
+def test_media_types_do_not_need_a_host_mime_table(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    import mimetypes
+
+    from xmas import media
+
+    monkeypatch.setattr(mimetypes, "guess_type", lambda *args, **kwargs: (None, None))
+    monkeypatch.setattr(mimetypes, "guess_extension", lambda *args, **kwargs: None)
+    for extension, media_type in media.MEDIA_TYPES.items():
+        path = tmp_path / f"file{extension}"
+        path.write_bytes(b"x")
+        assert Ref.from_path(path).media_type == media_type
+        same_type = {key for key, value in media.MEDIA_TYPES.items() if value == media_type}
+        assert media.guess_extension(media_type) in same_type
+    assert media.guess_type("file.unknown") == "application/octet-stream"
+    assert media.guess_extension("application/x-unknown") == ""
+    assert FileStore(tmp_path / "store").put(b"pdf", "application/pdf").location.endswith(".pdf")

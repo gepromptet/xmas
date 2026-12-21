@@ -60,7 +60,7 @@ def test_a_frozen_agent_is_no_optimizer_target_and_makes_the_system_version_2() 
     assert mas.version == 2
     assert movable_agents(mas) == ["a"]
     assert mas.copy(prompts={"a": "Again {query}"}).agents["b"].frozen
-    with pytest.raises(ValueError, match="need version 2"):
+    with pytest.raises(ValueError, match="need a typed system"):
         MAS([Agent("b", "B {query}", "y", frozen=True)], llm=MockLLM(), version=1)
 
 

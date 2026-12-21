@@ -10,7 +10,9 @@ from __future__ import annotations
 import pytest
 
 from xmas import MAS, Agent
-from xmas.graph import build_graph, validate_graph
+from xmas.edges import Edge, EdgeKind
+from xmas.errors import MissingModel, RunStatus
+from xmas.graph import END, build_graph, validate_graph
 from xmas.prompts import decode_prompts, encode_prompts
 from xmas.spec import validate_spec
 
@@ -102,9 +104,29 @@ def test_duplicate_agents_are_rejected(mock_llm: MockLLM) -> None:
         MAS([Agent("a", prompt="p", output="o"), Agent("a", prompt="q", output="o")], llm=mock_llm)
 
 
-def test_binding_to_an_unregistered_model_is_rejected(mock_llm: MockLLM) -> None:
-    with pytest.raises(ValueError, match="not in llms"):
-        MAS([Agent("a", prompt="p", output="prediction", model="ghost")], llm=mock_llm)
+def test_a_model_an_agent_lacks_fails_the_run_that_needs_it(mock_llm: MockLLM) -> None:
+    mas = MAS([Agent("a", prompt="p", output="prediction", model="ghost")], llm=mock_llm)
+    trace = mas.run("q")
+    assert trace.status is RunStatus.FAILED
+    assert trace.error is not None
+    assert "Agent 'a' runs on model 'ghost', which is not in llms=[]" in trace.error
+    assert mock_llm.calls == []
+    with pytest.raises(MissingModel, match="pass a model for 'ghost' in llms="):
+        mas.resolve_llm(mas.agents["a"])
+
+
+@pytest.mark.parametrize(("fits", "needed"), [("true", False), ("false", True)])
+def test_a_system_builds_and_runs_without_models_for_agents_that_do_not_run(fits: str, needed: bool) -> None:
+    judge = Agent("judge", "Judge {query}", output="verdict", output_type="json", schema={"fits": {"type": "bool"}})
+    fixer = Agent("fixer", "Fix {query}", output="fixed", model="expensive")
+    mas = MAS(
+        [judge, fixer],
+        [Edge("judge", "fixer", EdgeKind.WHEN, when="not verdict.fits"), Edge("judge", END, EdgeKind.ELSE)],
+        llm=MockLLM(answers=[f'{{"fits": {fits}}}']),
+    )
+    trace = mas.run_state({"query": "q"})
+    assert (trace.status is RunStatus.FAILED) is needed
+    assert ("model 'expensive'" in (trace.error or "")) is needed
 
 
 def test_a_bound_model_is_resolved_over_the_default(mock_llm: MockLLM) -> None:
@@ -126,7 +148,7 @@ def test_an_agent_without_a_model_or_default_is_an_error() -> None:
             "edges": [],
         }
     )
-    with pytest.raises(ValueError, match="no default llm"):
+    with pytest.raises(MissingModel, match="no default llm: pass llm= or bind the agent"):
         mas.resolve_llm(mas.agents["a"])
 
 

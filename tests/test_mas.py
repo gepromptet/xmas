@@ -255,3 +255,20 @@ def test_ambiguous_output_is_rejected_at_construction(mock_llm: MockLLM) -> None
             ],
             llm=mock_llm,
         )
+
+
+def test_a_record_names_the_default_model_an_agent_ran_on() -> None:
+    solver = Agent("solver", prompt="Solve {query}", output="draft")
+    checker = Agent("checker", prompt="Check {draft}", inputs=["draft"], output="prediction", model="checker-model")
+    mas = MAS(
+        [solver, checker],
+        edges=[("solver", "checker")],
+        llm=MockLLM(),
+        llms={"checker-model": MockLLM()},
+        default_model="house-model",
+    )
+    trace = mas.run("2+2")
+    assert [(record.agent, record.model) for record in trace.records] == [
+        ("solver", "house-model"),
+        ("checker", "checker-model"),
+    ]

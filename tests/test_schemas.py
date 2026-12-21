@@ -109,3 +109,26 @@ def test_a_form_names_its_fields_paths_and_choices() -> None:
     assert nested.format_block() == NESTED_BLOCK
     assert nested.paths() == ("slide", "slide.title", "slide.size", "slide.size.w", "slide.size.unit", "score")
     assert nested.choices("slide.size.unit") == ("px", "pt")
+
+
+def test_a_backslash_that_starts_no_escape_is_literal() -> None:
+    answer = compile_form(None).parse(r'{"pattern":"\d+","label":"first\nsecond"}')
+    assert answer == {"pattern": "\\d+", "label": "first\nsecond"}
+    assert len(answer["pattern"]) == 3
+    assert compile_form(None).parse(r'{"pattern":"\\d+"}') == {"pattern": "\\d+"}
+    assert compile_form(None).parse(r'{"p":"é \user \/ \\"}') == {"p": "é \\user / \\"}
+    form = compile_form({"pattern": {"type": "text"}})
+    assert form.parse('```json\n{"pattern": "\\w+\\s"}\n```') == {"pattern": "\\w+\\s"}
+
+
+@pytest.mark.parametrize(
+    ("text", "problem"),
+    [
+        (r'{"pattern":"\d+"', "invalid escape"),
+        (r'{"pattern":"\d+"} x', "invalid escape"),
+        (r'{"pattern":"\d+"}', "n: Field required"),
+    ],
+)
+def test_a_repaired_answer_still_has_to_parse_and_fit(text: str, problem: str) -> None:
+    with pytest.raises(FormError, match=problem):
+        compile_form({"pattern": {"type": "text"}, "n": {"type": "int"}}).parse(text)

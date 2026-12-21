@@ -3,7 +3,7 @@ message: "If you use xmas in your research, please cite it as below."
 title: xmas
 abstract: >-
   A framework for building, running and optimizing multi-agent systems. A system is a
-  typed graph of agents, code steps, people and chains, saved as a .mas bundle, with
+  typed graph of agents, script nodes, human nodes, subsystems and chains, saved as a .mas bundle, with
   every run logged; its prompts, wiring and models are optimizable components.
 type: software
 authors:

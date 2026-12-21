@@ -41,7 +41,7 @@ class Agent:
         schema: The answer form a json answer must match, in the dialect of
             :mod:`xmas.schemas`, or ``None`` for any JSON.
         frozen: Whether the node is frozen: no optimizer changes its prompt, model, wiring or edges.
-            A frozen agent makes the system version 2.
+            A frozen agent makes the system typed.
     """
 
     name: str
@@ -54,7 +54,7 @@ class Agent:
     schema: dict[str, Any] | None
     frozen: bool
 
-    def __init__(  # noqa: PLR0913, PLR0917  the public constructor, kept for version 1 callers
+    def __init__(  # noqa: PLR0913, PLR0917  the public constructor, kept for existing callers
         self,
         name: str,
         prompt: str,
@@ -111,7 +111,7 @@ class Agent:
 
         ``inputs`` is a list of value names, or the ``{placeholder: value}``
         map when a placeholder reads a value of another name. ``output_type``
-        ``schema`` and ``frozen`` appear only when set, so a version 1 agent's
+        ``schema`` and ``frozen`` appear only when set, so a plain agent's
         dict keeps its six keys.
         """
         data: dict[str, Any] = {

@@ -54,7 +54,7 @@ class CantanteOptimizer(MASOptimizer):
 
     attributor: Attributor
 
-    def __init__(  # noqa: PLR0913  the public constructor, kept for version 1 callers
+    def __init__(  # noqa: PLR0913  the public constructor, kept for existing callers
         self,
         mas: MAS,
         task: MASTask,

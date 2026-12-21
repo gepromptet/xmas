@@ -3,7 +3,7 @@
 xmas classifies exceptions rather than matching their words. :func:`classify`
 reads an exception, and the exceptions it was raised from, and returns an
 :class:`ErrorKind`, so callers branch on a closed set instead of matching words
-in ``Trace.error``. A wrapper keeps its cause: a version 1 plain call's
+in ``Trace.error``. A wrapper keeps its cause: a plain system's failed call
 ``RuntimeError("LLM batch failed: ...")`` and a local tool's ``XmasError``
 classify by what they wrap. :func:`status_for` turns a kind into the run's
 :class:`RunStatus`.
@@ -36,6 +36,7 @@ __all__ = [
     "BudgetExceeded",
     "EmptyResponse",
     "ErrorKind",
+    "MissingModel",
     "RaceLost",
     "RunStatus",
     "Stopped",
@@ -176,6 +177,14 @@ class RaceLost(Stopped):
     """A ``first of`` contestant's call was cut because another contestant finished first.
 
     The engine keeps the contestant's record as lost, not failed; the run goes on.
+    """
+
+
+class MissingModel(ValueError):
+    """An agent that runs has no model, raised when it first runs, not when the system is built.
+
+    Its binding names a model the system was not given, or it has none and the
+    system has no default.
     """
 
 

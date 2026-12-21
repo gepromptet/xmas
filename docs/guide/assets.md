@@ -9,8 +9,7 @@ cover. The pages come in as files on disk:
 
 ```python
 from pathlib import Path
-from xmas import MAS, APILLM, Agent, Image, ScriptNode
-from xmas.tools import tool
+from xmas import MAS, APILLM, Agent, Image, ScriptNode, tool
 
 
 @tool(writes={"cover": "image"})

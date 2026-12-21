@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, v0.1]
   workflow_dispatch:
 
 # A superseded run on the same branch is wasted money and a slower signal.
@@ -24,8 +24,8 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          cache-dependency-glob: pyproject.toml
-      - run: uv sync
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked
       - name: ruff check
         run: uv run ruff check --output-format=github .
       - name: ruff format
@@ -43,8 +43,8 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          cache-dependency-glob: pyproject.toml
-      - run: uv sync
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked
       - run: uv run mypy
 
   test:
@@ -55,10 +55,17 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          cache-dependency-glob: pyproject.toml
-      - run: uv sync
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked
       - name: pytest
-        run: uv run pytest --cov --cov-report=term-missing
+        run: |
+          set -o pipefail
+          uv run pytest --cov --cov-report=term-missing | tee pytest.log
+      - name: name the failed tests as annotations
+        if: failure()
+        run: |
+          grep -E '^(FAILED|ERROR) ' pytest.log | cut -c1-900 | sed 's/^/::error::/' || true
+          grep -E '^E  ' pytest.log | head -40 | cut -c1-300 | sed 's/^/::notice::/' || true
 
   docs:
     name: Docs build
@@ -68,8 +75,8 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          cache-dependency-glob: pyproject.toml
-      - run: uv sync
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked
       - name: mkdocs build (strict)
         run: uv run mkdocs build --strict
 

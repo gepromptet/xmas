@@ -266,7 +266,7 @@ def prompt_files(files: Mapping[str, bytes], start: str) -> dict[str, tuple[str,
 
 
 def prompt_keys(spec: dict[str, Any], *, v2: bool) -> list[tuple[dict[str, Any], Any]]:
-    """Pair each agent with the prompt file name it reads: its shared ``prompt`` name in version 2, else its name."""
+    """Pair each agent with the prompt file name it reads: a typed system's shared ``prompt`` name, else its name."""
     return [
         (agent, agent.get("prompt", agent.get("name")) if v2 else agent.get("name"))
         for agent in spec.get("agents") or []
@@ -275,14 +275,14 @@ def prompt_keys(spec: dict[str, Any], *, v2: bool) -> list[tuple[dict[str, Any],
 
 
 def attach_v1_prompt(agent: dict[str, Any], schema: dict[str, Any] | None, text: str, path: str) -> None:
-    """Put a version 1 agent's prompt text in second place; its file may carry no schema."""
+    """Put a plain agent's prompt text in second place; its file may carry no schema."""
     if schema is not None:
-        raise ValueError(f"{path}: a version 1 agent has no answer form, so its file has no schema.")
+        raise ValueError(f"{path}: a plain agent has no answer form, so its file has no schema.")
     insert(agent, 1, "prompt", text)
 
 
 def attach_v2_prompt(agent: dict[str, Any], schema: dict[str, Any] | None, text: str, path: str, where: str) -> None:
-    """Put the file's schema into a version 2 agent (before ``retry``) and check its placeholders are reads."""
+    """Put the file's schema into a typed agent (before ``retry``) and check its placeholders are reads."""
     if schema is not None:
         if "schema" in agent:
             raise ValueError(f"Agent {agent.get('name')!r} has a schema in both {path} and {where}; keep one.")
@@ -606,7 +606,7 @@ def write(
     target = Path(path)
     if target.suffix != SUFFIX:
         raise ValueError(
-            f"A bundle is named name{SUFFIX}, not {target.name!r}; to_yaml(path) writes a version 1 system as one file."
+            f"A bundle is named name{SUFFIX}, not {target.name!r}; to_yaml(path) writes a plain system as one file."
         )
     if zipped and target.is_dir():
         raise ValueError(f"{target} is a bundle folder; save(path) without zipped=True rewrites it.")

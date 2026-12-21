@@ -46,7 +46,7 @@ class MCPTools(ToolSource):
     because a tool call need not be idempotent.
     """
 
-    def __init__(  # noqa: PLR0913  the public constructor, kept for version 1 callers
+    def __init__(  # noqa: PLR0913  the public constructor, kept for existing callers
         self,
         url: str,
         key: str | None = None,

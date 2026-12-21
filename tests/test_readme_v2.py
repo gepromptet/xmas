@@ -1,4 +1,4 @@
-"""The README's version 2 blocks, executed as written.
+"""The README's worked blocks, executed as written.
 
 Each test mirrors one code block of the README line for line, with a scripted
 ``MockLLM`` in place of ``APILLM``, and checks the prints the README shows. If a
@@ -139,7 +139,7 @@ def test_the_save_block_runs_as_written(
 # ------------------------------------------------- claims without a block of their own
 
 
-def test_per_agent_models_bind_by_name_and_an_unknown_name_is_refused() -> None:
+def test_per_agent_models_bind_by_name_and_an_unknown_name_fails_the_run() -> None:
     fast, slow = scripted(), scripted()
     writer = Agent("writer", prompt="Write a short answer to: {query}", output="draft", model="fast")
     judge = Agent("judge", prompt="{draft}", inputs=["draft"], output="review", model="slow")
@@ -147,8 +147,9 @@ def test_per_agent_models_bind_by_name_and_an_unknown_name_is_refused() -> None:
     mas.run(QUERY)
     assert (len(fast.calls), len(slow.calls)) == (1, 1)
 
-    with pytest.raises(ValueError, match="not in llms"):
-        MAS([writer, judge], edges=[("writer", "judge")], llms={"fast": fast})
+    trace = MAS([writer, judge], edges=[("writer", "judge")], llms={"fast": fast}).run(QUERY)
+    assert trace.error is not None
+    assert "Agent 'judge' runs on model 'slow', which is not in llms=['fast']" in trace.error
 
 
 def test_the_tour_links_every_guide_page() -> None:

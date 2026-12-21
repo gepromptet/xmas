@@ -74,7 +74,7 @@ def names_map(owner: str, label: str, mapping: Any) -> dict[str, str]:
 
 @dataclass(frozen=True)
 class SubsystemNode:
-    """A node that runs a whole version 2 system on values of the outer one.
+    """A node that runs a whole typed system on values of the outer one.
 
     The inner system starts from the mapped values, runs on the outer run's
     meter, and its writes come back under their outer names. Types carry over:
@@ -82,7 +82,7 @@ class SubsystemNode:
 
     Attributes:
         name: Unique node name in the outer MAS.
-        system: The inner version 2 system; it may hold subsystems itself.
+        system: The inner typed system; it may hold subsystems itself.
         reads: ``{inner input: outer value}``, one entry for every input the
             inner system declares.
         writes: ``{inner value: outer value}`` for the inner writes the outer
@@ -101,7 +101,7 @@ class SubsystemNode:
         if not self.name:
             raise ValueError("A subsystem needs a name.")
         where = f"SubsystemNode {self.name!r}"
-        info = self.system.checked(f"{where}: the system in a subsystem must be version 2.")
+        info = self.system.checked(f"{where}: the system in a subsystem must be typed.")
         reads = names_map(where, "reads", self.reads)
         writes = names_map(where, "writes", self.writes)
         inputs = sorted(self.system.inputs)
@@ -120,7 +120,7 @@ class SubsystemNode:
         return reads, {outer: inner[name] for name, outer in self.writes.items()}
 
     def to_dict(self) -> dict[str, Any]:
-        """Return the plain-data form, the inner system as its own version 2 spec."""
+        """Return the plain-data form, the inner system as its own typed spec."""
         data: dict[str, Any] = {
             "name": self.name,
             "reads": dict(self.reads),

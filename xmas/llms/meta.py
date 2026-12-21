@@ -96,6 +96,9 @@ class CallMeta:
         response_id: The provider's completion id, or ``None`` when it sent none.
         system_prompt: The system prompt the call was sent, when it is not
             promptolution's default; ``None`` for the default.
+        ttft_s: Seconds from the start of a streamed call to its first
+            generated token (text, a tool call or a refusal); ``None`` when the
+            call was not streamed or no token arrived.
     """
 
     latency_s: float
@@ -107,6 +110,7 @@ class CallMeta:
     logprobs: Logprobs | None = None
     response_id: str | None = None
     system_prompt: str | None = None
+    ttft_s: float | None = None
 
     @property
     def error_kind(self) -> ErrorKind | None:
@@ -120,6 +124,8 @@ class CallMeta:
         side makes the sum unknown, because a partial sum would understate what
         was paid. How the pair ended (finish reason, refusal, served model,
         logprobs, completion id, system prompt) is ``other``'s, the later call.
+        The time to first token is the earlier call's, when it has one, as the
+        first token of the pair is its.
         """
         tokens = None if self.tokens is None or other.tokens is None else self.tokens + other.tokens
         cost = None if self.cost_usd is None or other.cost_usd is None else self.cost_usd + other.cost_usd
@@ -133,6 +139,7 @@ class CallMeta:
             logprobs=other.logprobs,
             response_id=other.response_id,
             system_prompt=other.system_prompt,
+            ttft_s=self.ttft_s if self.ttft_s is not None else other.ttft_s,
         )
 
     def record_fields(self) -> dict[str, Any]:
@@ -150,6 +157,7 @@ class CallMeta:
             "logprobs": self.logprobs,
             "response_id": self.response_id,
             "system_prompt": self.system_prompt,
+            "ttft_s": self.ttft_s,
         }
 
 
@@ -216,7 +224,11 @@ def supports_images(llm: object) -> bool:
 
 
 def meta_from_completion(
-    completion: ChatCompletion, latency_s: float, price: TokenPrice | None, system_prompt: str | None = None
+    completion: ChatCompletion,
+    latency_s: float,
+    price: TokenPrice | None,
+    system_prompt: str | None = None,
+    ttft_s: float | None = None,
 ) -> CallMeta:
     """Read a chat completion's metadata; ``system_prompt`` is what the request sent, as :func:`system_prompt_sent`.
 
@@ -246,6 +258,7 @@ def meta_from_completion(
         logprobs=chosen_logprobs(completion),
         response_id=completion.id or None,
         system_prompt=system_prompt,
+        ttft_s=ttft_s,
     )
 
 
@@ -285,7 +298,11 @@ def system_prompt_of(llm: object) -> str:
 
 
 def cut_meta(
-    latency_s: float, tokens: TokenUsage | None, served_model: str | None, price: TokenPrice | None
+    latency_s: float,
+    tokens: TokenUsage | None,
+    served_model: str | None,
+    price: TokenPrice | None,
+    ttft_s: float | None = None,
 ) -> CallMeta:
     """Return the meta of a call cut before it finished.
 
@@ -294,7 +311,7 @@ def cut_meta(
     A cut call has no finish reason.
     """
     cost = None if tokens is None or price is None else price.cost_usd(tokens)
-    return CallMeta(latency_s=latency_s, tokens=tokens, cost_usd=cost, served_model=served_model)
+    return CallMeta(latency_s=latency_s, tokens=tokens, cost_usd=cost, served_model=served_model, ttft_s=ttft_s)
 
 
 def provider_usage(usage: CompletionUsage) -> TokenUsage | None:

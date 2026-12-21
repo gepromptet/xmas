@@ -53,9 +53,9 @@ def build_graph(
 
     Agents with no incoming edge are connected from :data:`START`, and agents with
     no outgoing edge to :data:`END`, so the caller writes only the edges that
-    carry meaning. An edge in ``back`` (a version 2 ``while`` edge) closes a
+    carry meaning. An edge in ``back`` (a typed ``while`` edge) closes a
     loop and does not count as incoming: the loop's first node is still wired
-    from :data:`START`. An edge in ``errors`` (a version 2 ``on error`` edge)
+    from :data:`START`. An edge in ``errors`` (a typed ``on error`` edge)
     is taken only when a visit fails, so a node whose out-edges are all error
     edges is wired to :data:`END` as well: a visit that succeeds ends there.
     ``agents`` holds every node name, script nodes included; an edge may name a
@@ -111,12 +111,11 @@ def validate_graph(graph: nx.DiGraph[str]) -> None:
     if not agents:
         raise ValueError("Topology has no agents.")
 
-    # The networkx stubs type these as taking Graph[object], which DiGraph[str] is not.
-    unreachable = agents - nx.descendants(graph, START)  # type: ignore[arg-type]
+    unreachable = agents - nx.descendants(graph, START)
     if unreachable:
         raise ValueError(f"Agents unreachable from {START!r}: {sorted(unreachable)}.")
 
-    dead_ends = agents - nx.ancestors(graph, END)  # type: ignore[arg-type]
+    dead_ends = agents - nx.ancestors(graph, END)
     if dead_ends:
         raise ValueError(f"Agents that never reach {END!r}: {sorted(dead_ends)}.")
 
@@ -173,7 +172,7 @@ def back_edges(graph: nx.DiGraph[str]) -> set[tuple[str, str]]:
 
 
 def forward_graph(graph: nx.DiGraph[str], back: Collection[tuple[str, str]]) -> nx.DiGraph[str]:
-    """Return a copy of the topology without its loop-closing edges: one pass of a version 2 run."""
+    """Return a copy of the topology without its loop-closing edges: one pass of a typed run."""
     forward = graph.copy()
     forward.remove_edges_from(back)
     return forward

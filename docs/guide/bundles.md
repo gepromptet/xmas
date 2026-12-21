@@ -99,7 +99,7 @@ function must be a `@tool` in a module your program has already imported, or be 
 in `tools=[...]`. `MAS.load(path, trust=True)` imports the modules `callables.yaml` names
 and wraps plain functions; use it only for bundles you trust.
 
-A version 1 system, such as the [quickstart](https://github.com/gepromptet/xmas#readme)'s, also saves as one YAML file:
+A plain system, such as the [quickstart](https://github.com/gepromptet/xmas#readme)'s, also saves as one YAML file:
 
 ```python
 team = MAS([intern, boss], edges=[("intern", "boss")], llm=llm)  # the quickstart's system
@@ -127,7 +127,7 @@ The spec's `edges` read like this in YAML, and `from_dict` accepts them in this 
 ```
 
 A whole spec in a YAML file loads with `MAS.from_yaml(path, llm=llm, tools=[...])`.
-`to_yaml` refuses a version 2 system and points to `save`. Every version 1 file loads,
+`to_yaml` refuses a typed system and points to `save`. Every plain spec file loads,
 runs and saves as before.
 
 ## Verify

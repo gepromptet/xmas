@@ -44,7 +44,6 @@ dist/
 .venv/
 venv/
 env/
-uv.lock
 
 # Tooling caches and reports
 .pytest_cache/

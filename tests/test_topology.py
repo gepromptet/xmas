@@ -316,7 +316,7 @@ def test_the_population_keeps_the_best_candidates_as_future_parents() -> None:
         assert nx.is_directed_acyclic_graph(member.graph)
 
 
-# ----------------------------------------------------------------- version 2
+# ----------------------------------------------------------------- typed systems
 
 
 def judged(*, branches: bool = False) -> MAS:

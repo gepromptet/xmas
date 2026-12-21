@@ -43,7 +43,7 @@ DEFAULT_LEAKS = (r"<\|[A-Za-z_]{2,30}\|>", r"</?think>", r"<<<xmas:agent ")
 
 @dataclass(frozen=True)
 class HealthSettings:
-    """How sensitive the signals are; a version 2 spec sets them under ``health:``.
+    """How sensitive the signals are; a typed spec sets them under ``health:``.
 
     Attributes:
         length_factor: An output is ``long`` beyond this many times its node's
@@ -131,7 +131,7 @@ class Health:
         return data
 
 
-def summarize(  # noqa: PLR0913  the public keyword-only signature, kept for version 1 callers
+def summarize(  # noqa: PLR0913  the public keyword-only signature, kept for existing callers
     records: Sequence[AgentRecord],
     *,
     meter: RunMeter | None = None,

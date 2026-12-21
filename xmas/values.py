@@ -1,10 +1,10 @@
-"""Typed values: the type words of spec version 2, and how values render and check.
+"""Typed values: the type words of typed spec, and how values render and check.
 
 A value in a run's state is plain data: text is a ``str``, json is plain JSON
 data (``dict`` with ``str`` keys, ``list``, ``str``, ``int``, ``float``,
 ``bool``, ``None``), and an image, audio, document, table or file is a
 :class:`~xmas.media.Ref`. The type lives in the system, never on the value, so
-a version 1 state of strings stays a valid version 2 state of text.
+a plain state of strings stays a valid typed state of text.
 
 It imports no xmas module but :mod:`xmas.media`.
 """
