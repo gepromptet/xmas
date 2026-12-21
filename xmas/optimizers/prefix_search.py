@@ -57,9 +57,9 @@ PREFIXES: tuple[str, ...] = (
 class PrefixSearchOptimizer(MASOptimizer):
     """Prepends one of a fixed set of phrases to one agent's prompt, keeps the best.
 
-    Every choice here is intentionally dumb: the candidate set is a constant, the
+    Every choice here is deliberately simple: the candidate set is a constant, the
     agent is picked by round-robin unless an attributor says otherwise, and
-    selection is argmax. What it is not dumb about is the plumbing, which is the
+    selection is argmax. The plumbing is not simple: it is the
     machinery every later optimizer reuses.
 
     Attributes:

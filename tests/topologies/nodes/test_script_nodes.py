@@ -113,7 +113,7 @@ def test_one_callable_is_a_tool_and_a_script_node() -> None:
     assert shout.reads == {"text": TEXT}
     assert shout.writes == {"shout": TEXT}
 
-    trace = mas.run("Tom")
+    trace = mas.run("the team")
     assert trace.error is None
     called, script_record = trace.records
     assert called.tool_calls == (ToolCall("shout", {"text": "hi"}, "HI!"),)

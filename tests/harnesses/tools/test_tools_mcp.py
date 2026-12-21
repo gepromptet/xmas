@@ -291,7 +291,7 @@ def test_one_remote_callable_is_a_tool_and_a_script_node(server: tuple[Server, s
         ]
         mas = MAS([writer], [("writer", "loud"), ("loud", "size")], script_nodes=script_nodes, llm=llm, tools=[remote])
         assert list(index_tools(mas.tools)) == ["run_python", "refuse", "slow", "shout", "tally", "paint"]
-        trace = mas.run("Tom")
+        trace = mas.run("the team")
 
     assert trace.error is None
     called, loud, size = trace.records
@@ -352,6 +352,11 @@ def test_close_is_idempotent_and_final(remote: MCPTools) -> None:
 
 def test_repr_never_shows_the_key() -> None:
     assert KEY not in repr(MCPTools("http://h/mcp", KEY))
+
+
+def test_repr_hides_credentials_in_the_url() -> None:
+    shown = repr(MCPTools("https://ann:hunter2@h.example/mcp?token=s3cret#frag", KEY, name="web"))
+    assert shown == "MCPTools('https://h.example/mcp', name='web')"
 
 
 # ----------------------------------------------------------- result mapping

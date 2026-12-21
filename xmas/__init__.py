@@ -49,7 +49,7 @@ from xmas.values import JSON, TEXT, ValueType
 if typing.TYPE_CHECKING:  # pragma: no cover
     from xmas.harnesses.tools.mcp import MCPTools
 
-__version__ = "0.0.0"
+__version__ = "0.1.0"
 
 __all__ = [
     "APILLM",
@@ -124,7 +124,7 @@ def __getattr__(name: str) -> type:
         try:
             module = importlib.import_module("xmas.harnesses.tools.mcp")
         except ImportError as error:
-            raise ImportError("MCPTools needs the mcp extra: pip install 'xmas[mcp]'") from error
+            raise ImportError("MCPTools needs the mcp extra: pip install 'extreme-mas[mcp]'") from error
         found: type = module.MCPTools
         return found
     raise AttributeError(f"module 'xmas' has no attribute {name!r}")

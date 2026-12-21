@@ -37,7 +37,7 @@ Run it under a `run_id` of your choice. It returns paused, and the answer resume
 trace = gated.run_state({"query": "Why is the sky blue?"}, run_id="sky-1")
 print(trace.status, [question.id for question in trace.pause.questions])  # paused ['sky-1/editor/1']
 print(trace.pause.questions[0].options)  # ('Publish', 'Hold it')
-done = gated.resume("sky-1", {"sky-1/editor/1": {"approved": True, "who": "tom"}})
+done = gated.resume("sky-1", {"sky-1/editor/1": {"approved": True, "who": "alice"}})
 print(done.status, done.output)  # ok Published: Sunlight scatters off air.
 ```
 

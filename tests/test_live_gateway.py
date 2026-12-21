@@ -1,4 +1,4 @@
-"""End-to-end tests against Tom's gateway.
+"""End-to-end tests against a live gateway.
 
 Every test here is env-gated and skips cleanly without ``XMAS_BASE_URL`` and
 ``XMAS_API_KEY``, which is how CI stays green with no credential. They are kept

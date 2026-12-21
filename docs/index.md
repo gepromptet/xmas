@@ -1,8 +1,8 @@
 # xmas
 
 xmas is the multi-agent sibling of
-[promptolution](https://github.com/gepromptet/promptolution). It keeps the same five
-nouns, Task, Predictor, LLM, Optimizer and ExperimentConfig, and lifts them one level:
+[promptolution](https://github.com/gepromptet/promptolution). It keeps the same four
+nouns, Task, Predictor, LLM and Optimizer, and lifts them one level:
 the multi-agent system itself is the Predictor, and its per-agent prompts, its topology
 and its per-node model bindings are all optimizable components. A single-agent system is
 the exact degenerate case, so promptolution's optimizers plug in unchanged.
@@ -19,6 +19,8 @@ the exact degenerate case, so promptolution's optimizers plug in unchanged.
 
 The guide grows one small system, page by page, from the quickstart in the
 [README](https://github.com/gepromptet/xmas#readme).
+
+Every run is logged to `~/.local/share/xmas/runs.sqlite` (or `$XDG_DATA_HOME/xmas/runs.sqlite`); to opt out, pass `store=":memory:"` to `MAS`, or set `XMAS_RUNS=:memory:` or `runs = ":memory:"` under `[store]` in the configuration file.
 
 - [Script nodes and values](guide/scripts-and-values.md): code between agents, and the check before any call.
 - [Answers with a shape](guide/answer-forms.md): JSON answers with fixed fields.
