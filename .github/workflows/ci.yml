@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, v0.1]
   workflow_dispatch:
 
 # A superseded run on the same branch is wasted money and a slower signal.
@@ -24,8 +24,8 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          cache-dependency-glob: pyproject.toml
-      - run: uv sync
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked
       - name: ruff check
         run: uv run ruff check --output-format=github .
       - name: ruff format
@@ -43,8 +43,8 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          cache-dependency-glob: pyproject.toml
-      - run: uv sync
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked
       - run: uv run mypy
 
   test:
@@ -55,8 +55,8 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          cache-dependency-glob: pyproject.toml
-      - run: uv sync
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked
       - name: pytest
         run: uv run pytest --cov --cov-report=term-missing
 
@@ -68,8 +68,8 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          cache-dependency-glob: pyproject.toml
-      - run: uv sync
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked
       - name: mkdocs build (strict)
         run: uv run mkdocs build --strict
 
