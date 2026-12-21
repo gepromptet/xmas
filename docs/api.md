@@ -6,9 +6,23 @@ not on it is an implementation detail and may change without notice.
 Import what you write from `xmas` itself: `from xmas import MAS, Agent, ScriptNode, tool, TokenPrice`.
 Three namespaces are public for specialists: `xmas.optimizers` (optimizers and
 attributors), `xmas.llms` (model classes and protocols, `CallMeta`, `CallRecord`) and
-`xmas.convert` (`document_text`, `table_rows`); `MCPTools` comes from `xmas.harnesses.tools.mcp`,
-since MCP is an extra. The other modules named below are where each name is defined,
-for reference; import it from `xmas` or one of those namespaces.
+`xmas.convert` (`document_text`, `table_rows`). `from xmas import MCPTools` needs the
+`mcp` extra (`pip install 'xmas[mcp]'`); `import xmas` works without it. The other
+modules named below are where each name is defined, for reference; import it from
+`xmas` or one of those namespaces.
+
+The package is laid out in these folders:
+
+- `xmas/topologies`: the system: its nodes and how they connect.
+- `xmas/harnesses`: what runs a system: the engine, budgets, tools and the records a run leaves.
+- `xmas/bundles`: systems as files: the spec, the `.mas` bundle, its warm-up examples and verify.
+- `xmas/llms`: model backends: promptolution's `APILLM` plus `score` and a per-call log.
+- `xmas/optimizers`: optimization: attributors, updaters, and the loops that orchestrate them.
+- `xmas/tasks`: tasks a system can be optimized against.
+
+A bundle is a `.mas` folder, or the same files in one zip, that holds a system's
+wiring in `xmas.yaml`, its prompts under `prompts/` and where its callables live in
+`callables.yaml`; `MAS.load` reads it back into a system.
 
 ## Defining a system
 
