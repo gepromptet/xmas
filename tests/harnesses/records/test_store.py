@@ -346,6 +346,18 @@ def test_open_store_defaults_to_one_file_in_the_data_folder(
     assert open_store(":memory:").path is None
 
 
+def test_open_store_reopens_after_close(tmp_path: Path) -> None:
+    db = tmp_path / "runs.db"
+    old = open_store(db)
+    old.close()
+    store = open_store(db)
+    try:
+        assert store is not old
+        assert store.runs() == ()
+    finally:
+        store.close()
+
+
 # ---------------------------------------------------------------- the run log
 
 

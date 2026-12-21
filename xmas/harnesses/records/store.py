@@ -342,6 +342,9 @@ class Store(BaseCheckpointSaver[str]):
         """Close the connection; a store nobody holds any more closes its own when it is collected."""
         with self.lock:
             self.closer()
+        with open_lock:
+            if self.path is not None and OPEN.get(self.path) is self:
+                del OPEN[self.path]
 
     def __repr__(self) -> str:
         """Name the file, or say it is in memory."""
@@ -946,6 +949,6 @@ def open_store(location: str | os.PathLike[str] | None = None) -> Store:
     path = Path(location).expanduser().resolve()
     with open_lock:
         store = OPEN.get(path)
-        if store is None:
+        if store is None or not store.closer.alive:
             store = OPEN[path] = Store(path)
         return store
