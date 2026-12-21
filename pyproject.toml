@@ -24,11 +24,11 @@ dependencies = [
   "networkx>=3.7",
   "httpx>=0.28",
   "langgraph>=1.2.16,<1.3",
-  # Imported directly by xmas (store.py, runtime.py); both come with langgraph.
+  # Imported directly by xmas (harnesses/records/store.py, harnesses/run.py, harnesses/asking.py); both come with langgraph.
   "langgraph-checkpoint>=4.3,<5",
   "langchain-core>=1.0",
   "pyyaml>=6.0",
-  # xmas.tools builds tool schemas with pydantic directly; pinned rather than
+  # xmas.harnesses.tools builds tool schemas with pydantic directly; pinned rather than
   # left transitive (via langgraph and openai).
   "pydantic>=2.7",
   # Imported directly by xmas (api_llm.py, tools, tasks); bounds follow promptolution's.
@@ -60,7 +60,7 @@ packages = ["xmas"]
 # Optional extras: a minimal core, heavy backends opted into explicitly.
 # ---------------------------------------------------------------------------
 [project.optional-dependencies]
-# xmas.tools.mcp.MCPTools: tools served over MCP (streamable HTTP). tools/mcp.py
+# xmas.harnesses.tools.mcp.MCPTools: tools served over MCP (streamable HTTP). tools/mcp.py
 # imports httpx2 directly, so it is declared rather than left transitive via mcp.
 mcp = ["mcp>=2.2,<3", "httpx2>=2.10.0"]
 
@@ -174,11 +174,11 @@ ban-relative-imports = "parents"
 ]
 # These two mirror documentation code blocks line for line, prints and output comments included.
 "tests/test_docs_guide.py" = ["T201", "ERA001"]
-"tests/test_readme_v2.py" = ["T201", "ERA001"]
+"tests/test_readme.py" = ["T201", "ERA001"]
 # The command line talks to its user through stdout.
 "xmas/cli.py" = ["T201"]
-# xmas.trace is public API and always imported qualified, so it never hides the stdlib trace.
-"xmas/trace.py" = ["A005"]
+# xmas.harnesses.records.trace is public API and always imported qualified, so it never hides the stdlib trace.
+"xmas/harnesses/records/trace.py" = ["A005"]
 # The typed errors are named for what happened (BudgetExceeded, Stopped), without an Error suffix.
 "xmas/errors.py" = ["N818"]
 
@@ -232,8 +232,8 @@ skip_covered = true
 # Parameters a signature must have but the body does not read:
 ignore_names = [
   "attrs",        # HTMLParser.handle_starttag override (convert.py)
-  "block_idx",    # promptolution evaluator override (optimization/broker.py)
-  "new_versions", # langgraph BaseCheckpointSaver.put override (store.py)
+  "block_idx",    # promptolution evaluator override (optimizers/broker.py)
+  "new_versions", # langgraph BaseCheckpointSaver.put override (harnesses/records/store.py)
   "maybe",        # test tool whose signature is what the test inspects (test_assets.py)
 ]
 

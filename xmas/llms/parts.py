@@ -1,7 +1,7 @@
 r"""A prompt with pictures or sound in it: text and media refs in order, and the content a request sends.
 
 :func:`render_parts` substitutes a template exactly as
-:func:`~xmas.prompts.safe_format` does, with each media placeholder held by a
+:func:`~xmas.topologies.nodes.prompts.safe_format` does, with each media placeholder held by a
 sentinel until the text is split around it. A list of refs becomes one labelled
 ref per item, ``\n[pages 0] `` before the first (0-based, as ``item``), and
 ``(none)`` for an item that failed. :func:`to_content` turns the parts into
@@ -17,7 +17,7 @@ import uuid
 from typing import TYPE_CHECKING, Any
 
 from xmas.media import MAX_PART_BYTES, Ref
-from xmas.prompts import safe_format
+from xmas.topologies.nodes.prompts import safe_format
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -51,7 +51,7 @@ def render_parts(
 ) -> tuple[list[Part], str]:
     r"""Substitute ``text`` and ``media`` into ``template``; return the parts and the record text.
 
-    Text values substitute exactly as :func:`~xmas.prompts.safe_format` substitutes them. A single ref is one part;
+    Text values substitute as :func:`~xmas.topologies.nodes.prompts.safe_format` does. A single ref is one part;
     a list gives ``\n[<placeholder> <i>] `` then the ref, or ``(none)`` for a ``None`` item, and a list of lists
     labels its items ``<i>.<j>``; a missing value or an empty list gives ``""``. Adjacent text merges and empty
     text is dropped. The record text is the parts with :func:`marker` in place of each ref.

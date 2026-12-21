@@ -2,7 +2,7 @@
 
 ``xmas init``, ``check``, ``show``, ``run``, ``diff`` and ``verify`` each take a
 bundle, a folder or a zip; ``xmas runs`` and ``xmas trace`` read the run log
-(:func:`~xmas.store.open_store`). Exit status 0 means ok, 1 a problem (or, with
+(:func:`~xmas.harnesses.records.store.open_store`). Exit status 0 means ok, 1 a problem (or, with
 ``--strict``, a failed verify), 2 a usage error or a bundle that is not there.
 Model endpoints and keys come from the configuration (:mod:`xmas.config`) and
 are never printed. A bundle's python callables are imported only with
@@ -23,15 +23,15 @@ from itertools import pairwise
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from xmas.agent import Agent
-from xmas.budget import Budget
-from xmas.bundle import LOCK, Lock, compare, read
+from xmas.bundles.bundle import LOCK, Lock, compare, read
+from xmas.bundles.examples import parse_examples
+from xmas.bundles.verify import VerifyWarning
 from xmas.config import Config, Unconfigured, config_path
-from xmas.examples import parse_examples
+from xmas.harnesses.budget import Budget
+from xmas.harnesses.records.store import open_store
 from xmas.mas import MAS
-from xmas.store import open_store
+from xmas.topologies.nodes.agent import Agent
 from xmas.values import TEXT, ValueType, asset_kind, plain
-from xmas.verify import VerifyWarning
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping, Sequence
