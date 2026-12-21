@@ -393,8 +393,8 @@ def test_media_types_do_not_need_a_host_mime_table(monkeypatch: pytest.MonkeyPat
 
     from xmas import media
 
-    monkeypatch.setattr(mimetypes, "guess_type", lambda *_args, **_kwargs: (None, None))
-    monkeypatch.setattr(mimetypes, "guess_extension", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(mimetypes, "guess_type", lambda *args, **kwargs: (None, None))
+    monkeypatch.setattr(mimetypes, "guess_extension", lambda *args, **kwargs: None)
     for extension, media_type in media.MEDIA_TYPES.items():
         path = tmp_path / f"file{extension}"
         path.write_bytes(b"x")
