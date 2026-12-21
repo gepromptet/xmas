@@ -15,6 +15,8 @@ best = optimizer.optimize(n_steps=5)
 best.to_yaml("team-optimized.yaml")
 ```
 
+`MAS(..., budget=Budget(...))` bounds each individual rollout, not the cumulative spend of an `optimize()` run.
+
 `boss.frozen = True` (or `Agent(..., frozen=True)`, on any kind of node) keeps a node as it is.
 No optimizer changes its prompt, model, reads, writes or edges. A frozen node makes the system typed, so keep its
 `to_dict()` instead of a YAML file. `EvolutionaryTopologyOptimizer` searches the wiring.

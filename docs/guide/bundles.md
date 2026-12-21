@@ -24,7 +24,7 @@ team.mas/
   prompts/         # one plain-text file per prompt: writer.md, judge.md
   subsystems/           # each subsystem's system, as a bundle of its own
   examples/        # warm-up cases for verify(), optional
-  optimize.yaml    # what an optimizer may tune, optional
+  optimize.yaml    # reserved for v0.2 (validated on load, not yet active in v0.1)
   xmas.lock        # checksums of every file and of each function's source
 ```
 

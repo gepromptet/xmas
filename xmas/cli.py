@@ -52,6 +52,7 @@ examples:
 """
 
 OPTIMIZE = """\
+# Reserved for a future release — optimize.yaml is validated on load but not yet used in v0.1.
 # Optional: what an optimizer may tune, for example
 # task: {examples: examples/warmup.yaml}
 # tune: [prompts, models]
