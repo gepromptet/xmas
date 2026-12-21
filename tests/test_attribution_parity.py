@@ -20,8 +20,8 @@ import pytest
 from promptolution.llms.base_llm import BaseLLM
 
 from tests.seed_parity import seed_attribute
+from xmas.harnesses.records.trace import AgentRecord, Trace
 from xmas.optimizers.attribution import ContrastiveAttributor
-from xmas.trace import AgentRecord, Trace
 
 AGENTS = ["drafter", "reviewer"]
 QUERIES = ["What is 2+2?", "What is 7*6?"]

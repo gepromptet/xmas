@@ -11,11 +11,11 @@ from typing import Any
 import pytest
 
 from xmas import END, MAS, Agent, Budget, ErrorKind
-from xmas.edges import Edge, EdgeKind
 from xmas.errors import BudgetExceeded
-from xmas.nodes import ScriptNode
-from xmas.routes import RouteGraph
-from xmas.tools import tool
+from xmas.harnesses.tools import tool
+from xmas.topologies.edges.edge import Edge, EdgeKind
+from xmas.topologies.edges.routes import RouteGraph
+from xmas.topologies.nodes.script import ScriptNode
 
 from .conftest import VERDICT, MockLLM, worked_example
 

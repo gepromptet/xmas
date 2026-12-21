@@ -26,8 +26,9 @@ from promptolution.llms.base_llm import BaseLLM
 
 import xmas.mas
 from xmas import MAS, Agent
-from xmas import bundle as mas_bundle
-from xmas.bundle import LOCK, Lock, compare, dump_prompt, lock_of, parse_prompt, read
+from xmas.bundles import bundle as mas_bundle
+from xmas.bundles.bundle import LOCK, Lock, compare, dump_prompt, lock_of, parse_prompt, read
+from xmas.bundles.verify import VerifyWarning
 from xmas.cli import main
 from xmas.config import (
     Config,
@@ -38,13 +39,12 @@ from xmas.config import (
     build_llms,
     read_catalogue,
 )
+from xmas.harnesses.tools import Tool, ToolSource, tool
+from xmas.harnesses.tools.mcp import MCPTools
 from xmas.llms.api_llm import APILLM
 from xmas.llms.meta import TokenPrice
 from xmas.media import Capabilities
-from xmas.nodes import ScriptNode
-from xmas.tools import Tool, ToolSource, tool
-from xmas.tools.mcp import MCPTools
-from xmas.verify import VerifyWarning
+from xmas.topologies.nodes.script import ScriptNode
 
 from .conftest import DECK, PLAN, MockLLM, assemble_deck, deck, deck_llms, render_page
 from .test_spec import EXAMPLE, RemoteTools
@@ -343,7 +343,7 @@ def test_a_named_server_is_built_from_the_configuration(tmp_path: Path, monkeypa
             self.name = name
             made_servers.append((url, key, name, dict(writes)))
 
-    monkeypatch.setattr("xmas.tools.mcp.MCPTools", Served)
+    monkeypatch.setattr("xmas.harnesses.tools.mcp.MCPTools", Served)
     served = Config(tools={"tools": ToolServer("https://tools.example.com/mcp", "tool-key")})
     assert MAS.load(path, llms=llms, config=served).to_dict() == made.to_dict()
     assert made_servers == [
@@ -525,7 +525,7 @@ def test_optimize_yaml_is_checked(optimize: str, message: str) -> None:
 
 
 STEPS_MODULE = '''
-from xmas.tools import tool
+from xmas.harnesses.tools import tool
 
 
 @tool

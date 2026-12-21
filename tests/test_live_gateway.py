@@ -14,6 +14,7 @@ from promptolution.optimizers.evoprompt_ga import EvoPromptGA
 from promptolution.utils.prompt import Prompt
 
 from xmas import APILLM, MAS, Agent
+from xmas.harnesses.records.trace import Trace
 from xmas.optimizers import (
     CantanteOptimizer,
     ContrastiveAttributor,
@@ -25,7 +26,6 @@ from xmas.optimizers import (
     UniformAttributor,
 )
 from xmas.tasks.gsm8k import GSM8KTask
-from xmas.trace import Trace
 
 from .conftest import requires_gateway
 

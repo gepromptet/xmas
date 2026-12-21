@@ -6,7 +6,7 @@ framework-agnostic artefact an optimization run produces. No LLM object, no
 compiled graph and no callable is ever part of it.
 
 A ``version: 2`` spec adds script nodes, subsystems, typed values, answer forms, the edge
-forms of :mod:`xmas.edges`, ``frozen`` nodes and ``health`` settings, and keeps
+forms of :mod:`xmas.topologies.edges.edge`, ``frozen`` nodes and ``health`` settings, and keeps
 its prompts in a top-level ``prompts`` section. It may declare ``outputs``; a
 node may run ``for each`` item of a list and ``retry`` on some error kinds; an
 agent may read values under placeholders of other names and share a prompt
@@ -16,7 +16,7 @@ bound model name, which kinds beyond text the model ``accepts`` and
 and model parameters such as ``temperature``; never a URL or a key. A
 callable names code by ``import`` or a tool server by name (``server``), and
 may bind constant ``params``. Its ``human_nodes`` are the nodes that ask a person
-(:class:`xmas.human.HumanNode`), and an edge may be one of a ``first of`` race.
+(:class:`xmas.topologies.nodes.human.HumanNode`), and an edge may be one of a ``first of`` race.
 """
 
 from __future__ import annotations
@@ -175,7 +175,7 @@ def validate_spec_v2(data: dict[str, Any]) -> dict[str, Any]:
 
     The shape is the keys and the type of each value. The names inside the maps
     are checked by the constructors, and whether the system makes sense by
-    :func:`xmas.check.check_system`, both when the MAS is built.
+    :func:`xmas.topologies.check.check_system`, both when the MAS is built.
     """
     check_fields(data, "Spec", V2_KEYS)
     check_version_is_2(data)

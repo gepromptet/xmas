@@ -54,10 +54,10 @@ from langgraph.checkpoint.base import (
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 
 from xmas.errors import ErrorKind, classify
-from xmas.health import Flag, Health, summarize
-from xmas.human import Pause, Question
+from xmas.harnesses.records.health import Flag, Health, summarize
+from xmas.harnesses.records.trace import AgentRecord, Event, Rejected, TokenUsage, ToolCall, Trace
 from xmas.media import Ref
-from xmas.trace import AgentRecord, Event, Rejected, TokenUsage, ToolCall, Trace
+from xmas.topologies.nodes.human import Pause, Question
 
 if TYPE_CHECKING:
     import os
@@ -261,7 +261,7 @@ class RunRow:
         updated_at: When the row was last saved, ISO UTC.
         paused: The ids of the questions the run waits on.
         totals: What the run had used when it was last saved, as
-            :meth:`~xmas.budget.RunMeter.totals` gives it, so a resumed run's
+            :meth:`~xmas.harnesses.budget.RunMeter.totals` gives it, so a resumed run's
             budget counts on; ``None`` until saved.
         ended_at: When the run ended, ISO UTC; ``None`` while it runs or
             waits, and for a run whose process ended first.
@@ -292,7 +292,7 @@ class QuestionRow:
         answer: The answer; ``None`` while open.
         who: Who answered; ``None`` while open or for a default taken on timeout.
         deadline: When the question's default is taken, ISO UTC; ``None`` without a timeout.
-        payload: The whole question as :meth:`~xmas.human.Question.to_dict` gives it.
+        payload: The whole question as :meth:`~xmas.topologies.nodes.human.Question.to_dict` gives it.
     """
 
     question_id: str

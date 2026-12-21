@@ -12,12 +12,12 @@ from typing import Any
 import pytest
 
 from xmas import MAS, Agent, Budget, ErrorKind, TokenUsage, ToolCall
-from xmas.edges import Edge, EdgeKind
 from xmas.errors import EmptyResponse, XmasError
-from xmas.nodes import ScriptNode
-from xmas.schemas import RETRY_NOTE
-from xmas.tools import Tool, ToolSource, index_tools, tool
-from xmas.trace import Rejected
+from xmas.harnesses.records.trace import Rejected
+from xmas.harnesses.tools import Tool, ToolSource, index_tools, tool
+from xmas.topologies.edges.edge import Edge, EdgeKind
+from xmas.topologies.nodes.forms import RETRY_NOTE
+from xmas.topologies.nodes.script import ScriptNode
 from xmas.values import JSON, TEXT
 
 from .conftest import META, MockLLM, req

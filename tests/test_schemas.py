@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from xmas.schemas import RETRY_NOTE, FormError, compile_form
+from xmas.topologies.nodes.forms import RETRY_NOTE, FormError, compile_form
 
 VERDICT: dict[str, Any] = {
     "fits": {"type": "bool", "means": "the slide makes its claim at a glance"},

@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 
 from xmas import MAS, Agent
-from xmas.graph import build_graph, join_nodes
+from xmas.topologies.graph import build_graph, join_nodes
 
 from .conftest import MockLLM
 
@@ -61,11 +61,11 @@ def test_the_join_node_sees_both_upstream_outputs(mock_llm: MockLLM) -> None:
 def test_without_deferral_the_join_node_runs_twice(monkeypatch: pytest.MonkeyPatch, mock_llm: MockLLM) -> None:
     """Prove the deferral is load-bearing rather than incidentally harmless.
 
-    With :func:`xmas.graph.join_nodes` neutered, the same topology reproduces the
+    With :func:`xmas.topologies.graph.join_nodes` neutered, the same topology reproduces the
     original defect. If someone deletes the ``defer`` argument, the test above
     keeps passing only if this one starts failing, so the pair pins the fix.
     """
-    monkeypatch.setattr("xmas.runtime.join_nodes", lambda graph: set())
+    monkeypatch.setattr("xmas.harnesses.run.join_nodes", lambda graph: set())
 
     mas = unequal_depth_mas(mock_llm)
     trace = mas.run("q")

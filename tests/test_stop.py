@@ -24,18 +24,18 @@ from openai.types.chat import ChatCompletion
 from promptolution.llms.base_llm import BaseLLM
 
 from xmas import MAS, Agent, Budget, TokenUsage
-from xmas.budget import RUNNING, SLICE_S, RunMeter, cancel_flag, contestant
-from xmas.edges import Edge, EdgeKind
 from xmas.errors import BudgetExceeded, ErrorKind, RaceLost, RunStatus, Stopped, classify
-from xmas.graph import END
-from xmas.human import HumanNode, Question
+from xmas.harnesses.budget import RUNNING, SLICE_S, RunMeter, cancel_flag, contestant
+from xmas.harnesses.records.trace import Event
+from xmas.harnesses.run import BATCH_QUERIES
+from xmas.harnesses.tools import ToolCallRequest, tool
 from xmas.llms.api_llm import APILLM, assemble
 from xmas.llms.call_log import CallLog
 from xmas.llms.meta import CallMeta, TokenPrice
-from xmas.nodes import ScriptNode, SubsystemNode
-from xmas.runtime import BATCH_QUERIES
-from xmas.tools import ToolCallRequest, tool
-from xmas.trace import Event
+from xmas.topologies.edges.edge import Edge, EdgeKind
+from xmas.topologies.graph import END
+from xmas.topologies.nodes.human import HumanNode, Question
+from xmas.topologies.nodes.script import ScriptNode, SubsystemNode
 
 from .conftest import META, MockLLM, add, answer
 

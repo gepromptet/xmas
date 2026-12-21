@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from xmas.predicates import Context, PredicateError, parse_predicate
+from xmas.topologies.edges.predicates import Context, PredicateError, parse_predicate
 
 VALUES: dict[str, Any] = {
     "verdict": {"fits": False, "action": "shorten", "score": 7, "problems": ["long", "vague"]},

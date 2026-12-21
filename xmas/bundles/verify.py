@@ -10,7 +10,7 @@ Three levels, each including the ones below it:
   to their nodes, and every model name looked up in the configured
   endpoint's catalogue. No model call.
 - **2, warm-up:** the examples run, a node case through
-  :func:`~xmas.runtime.run_node` and a run case through ``run_state``, under a
+  :func:`~xmas.harnesses.run.run_node` and a run case through ``run_state``, under a
   small budget. A script node must write what was recorded; an agent's answer must
   pass its case's checks.
 
@@ -27,21 +27,21 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from xmas.budget import Budget
-from xmas.bundle import LOCK, LockDiff, check_lock, code_hashes, files_of, owned, read, same, systems
-from xmas.check import check_system
+from xmas.bundles.bundle import LOCK, LockDiff, check_lock, code_hashes, files_of, owned, read, same, systems
+from xmas.bundles.examples import FOLDER, UNSET, Check, Example, ExampleFile, parse_examples, run_checks, written
+from xmas.bundles.spec import VERSION_2
 from xmas.config import Catalogue, Config, read_catalogue, resolve_names
-from xmas.examples import FOLDER, UNSET, Check, Example, ExampleFile, parse_examples, run_checks, written
-from xmas.human import HumanNode
+from xmas.harnesses.budget import Budget
+from xmas.harnesses.run import node_owner, node_types, render_prompt, run_node
 from xmas.media import Ref
-from xmas.runtime import node_owner, node_types, render_prompt, run_node
-from xmas.schemas import compile_form
-from xmas.spec import VERSION_2
+from xmas.topologies.check import check_system
+from xmas.topologies.nodes.forms import compile_form
+from xmas.topologies.nodes.human import HumanNode
 from xmas.values import JSON, TEXT, ValueType, asset_kind, check_value, parse_type
 
 if TYPE_CHECKING:  # pragma: no cover
+    from xmas.harnesses.records.trace import Trace
     from xmas.mas import MAS
-    from xmas.trace import Trace
 
 __all__ = [
     "BUDGET_USD",
@@ -267,7 +267,7 @@ def verify(  # noqa: PLR0913  the public signature, kept for existing callers
     Args:
         mas: The system; its ``bundle`` attribute, when set, is the folder or zip it was saved to or loaded from.
         level: 0 checksums, 1 dry, 2 warm-up; each includes the ones below.
-        budget: What level 2 may spend: a total in USD, or a :class:`~xmas.budget.Budget` whose
+        budget: What level 2 may spend: a total in USD, or a :class:`~xmas.harnesses.budget.Budget` whose
             ``max_cost_usd`` is the total and whose other limits hold for each example. Without it, the first
             examples file's ``budget``, else :data:`BUDGET_USD`. Each example is capped at its file's
             ``per example``, else at what is left of a given budget, else at :data:`PER_EXAMPLE_USD`; once nothing

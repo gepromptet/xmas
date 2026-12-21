@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Any
 
 import networkx as nx
 
-from xmas.edges import Edge, EdgeKind
-from xmas.graph import END, START
+from xmas.topologies.edges.edge import Edge, EdgeKind
+from xmas.topologies.graph import END, START
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

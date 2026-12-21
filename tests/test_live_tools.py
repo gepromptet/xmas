@@ -36,7 +36,7 @@ import pytest
 pytest.importorskip("mcp")
 
 from xmas import APILLM, MAS, Agent
-from xmas.tools.mcp import MCPTools
+from xmas.harnesses.tools.mcp import MCPTools
 
 from .conftest import MockLLM, req, requires_gateway
 from .test_live_gateway import GATEWAY_CONCURRENCY, MODEL

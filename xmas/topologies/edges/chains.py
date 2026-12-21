@@ -16,7 +16,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from xmas.edges import Edge, EdgeKind
+from xmas.topologies.edges.edge import Edge, EdgeKind
 
 if TYPE_CHECKING:  # pragma: no cover
     from xmas.mas import MAS

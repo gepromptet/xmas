@@ -16,7 +16,7 @@ A spec lists its edges as items of two forms::
 :func:`parse_edges` reads them into :class:`Edge` objects, one per arrow, and
 :func:`dump_edges` writes them back canonically. Whether the predicates, paths
 and error kinds make sense, and whether a pair of nodes is listed twice, is
-:func:`xmas.check.check_system`'s question.
+:func:`xmas.topologies.check.check_system`'s question.
 """
 
 from __future__ import annotations

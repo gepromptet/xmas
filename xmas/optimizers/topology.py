@@ -3,7 +3,7 @@
 """Graph operators for topology search.
 
 The operators work on the *agent* edge set, by name: the edges between agents,
-with the ``START`` and ``END`` wiring left to :func:`xmas.graph.build_graph`,
+with the ``START`` and ``END`` wiring left to :func:`xmas.topologies.graph.build_graph`,
 which reconnects loose ends on every construction. A candidate is legal exactly
 when a ``MAS`` can be built from it, the same check the engine applies, so the
 sampler, the operators and the executor cannot disagree about what a runnable
@@ -15,7 +15,7 @@ A typed system adds what no operator may touch (:class:`Fixed`): frozen
 nodes and the endpoints of conditional edges keep every edge around them, script nodes
 and subsystems are never removed, and the system keeps the nodes it ends in. The
 operators then move plain edges between free nodes only, and whether a
-candidate runs is :func:`~xmas.check.check_system`'s answer, asked when the
+candidate runs is :func:`~xmas.topologies.check.check_system`'s answer, asked when the
 candidate is built.
 """
 
@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING
 
 import networkx as nx
 
-from xmas.graph import END, START, back_edges, build_graph, terminal_agent, validate_graph
+from xmas.topologies.graph import END, START, back_edges, build_graph, terminal_agent, validate_graph
 
 if TYPE_CHECKING:
     import random
@@ -159,7 +159,7 @@ def sources(names: list[str], edges: Edges) -> list[str]:
 def mas_edges(names: list[str], edges: Edges, entry: str | None = None) -> Edges:
     """Return the edge list a ``MAS`` is built from, naming the boundary where it must be named.
 
-    :func:`xmas.graph.build_graph` wires ``START`` to every agent with no
+    :func:`xmas.topologies.graph.build_graph` wires ``START`` to every agent with no
     predecessor and ``END`` to every agent with no successor, which covers
     everything acyclic. It covers nothing about a retry loop. In
     ``solver -> checker -> solver`` every agent has a predecessor, so nothing is
@@ -232,7 +232,7 @@ def is_valid(
     The single predicate the sampler, the operators and the search loop all use,
     so that "legal topology" means one thing across the package. A typed
     candidate (``fixed`` given) is checked against the budget here and by
-    :func:`~xmas.check.check_system` when it is built, which knows its
+    :func:`~xmas.topologies.check.check_system` when it is built, which knows its
     conditional edges, joins and reads.
     """
     return within_budget(names, edges, budget, fixed) and (fixed is not None or is_buildable(names, edges, entry))

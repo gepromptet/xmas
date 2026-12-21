@@ -5,14 +5,14 @@ from __future__ import annotations
 import random
 from typing import TYPE_CHECKING
 
-from xmas.agent import Agent
-from xmas.edges import Edge, EdgeKind
-from xmas.graph import SENTINELS, START, ancestors, build_graph
+from xmas.bundles.spec import VERSION_2
 from xmas.mas import MAS
 from xmas.optimizers.synthesis import LLMPromptSynthesizer, MechanicalSynthesizer, Rewrite
 from xmas.optimizers.topology import Edges, Fixed, TopologyBudget, crossover, mas_edges, mutate, terminals
 from xmas.optimizers.updaters import weakest
-from xmas.spec import VERSION_2
+from xmas.topologies.edges.edge import Edge, EdgeKind
+from xmas.topologies.graph import SENTINELS, START, ancestors, build_graph
+from xmas.topologies.nodes.agent import Agent
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -120,7 +120,7 @@ class GraphUpdater:
         """Build up to ``n`` candidates, best first, dropping those a typed check refuses.
 
         The operators know a typed system's budget and what it holds still,
-        not its reads, types and joins, so :func:`~xmas.check.check_system` has
+        not its reads, types and joins, so :func:`~xmas.topologies.check.check_system` has
         the last word. A plain candidate the operators passed always builds,
         so a refusal there is a defect and is raised.
         """

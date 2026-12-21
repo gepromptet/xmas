@@ -35,18 +35,18 @@ from dataclasses import dataclass, field, fields
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any
 
-from xmas.agent import Agent
-from xmas.budget import Budget
-from xmas.bundle import LOCK, Lock, check_lock, code_hashes, dump_yaml, outside, put, read, read_yaml, relock
+from xmas.bundles.bundle import LOCK, Lock, check_lock, code_hashes, dump_yaml, outside, put, read, read_yaml, relock
+from xmas.harnesses.budget import Budget
+from xmas.harnesses.run import node_owner, node_types
 from xmas.media import Ref, store
-from xmas.nodes import ScriptNode
-from xmas.runtime import node_owner, node_types
-from xmas.schemas import compile_form
+from xmas.topologies.nodes.agent import Agent
+from xmas.topologies.nodes.forms import compile_form
+from xmas.topologies.nodes.script import ScriptNode
 from xmas.values import JSON, TEXT, ValueType, asset_kind, parse_type, plain
 
 if TYPE_CHECKING:  # pragma: no cover
+    from xmas.harnesses.records.trace import AgentRecord, Trace
     from xmas.mas import MAS
-    from xmas.trace import AgentRecord, Trace
 
 __all__ = [
     "CHECK_KINDS",

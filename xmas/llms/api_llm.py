@@ -21,15 +21,15 @@ from openai.types.chat import ChatCompletion, ChatCompletionChunk, ChatCompletio
 from promptolution.llms import api_llm as promptolution
 from promptolution.utils.templates import DEFAULT_SYS_PROMPT
 
-from xmas.budget import SLICE_S, CancelFlag, cancel_flag
 from xmas.errors import MONEY_WORDS, EmptyResponse, ErrorKind, XmasError
+from xmas.harnesses.budget import SLICE_S, CancelFlag, cancel_flag
+from xmas.harnesses.records.trace import TokenUsage
+from xmas.harnesses.tools import Tool, ToolCallRequest, turn_usage
 from xmas.llms.call_log import CallLog, CallRecord
 from xmas.llms.meta import CallMeta, TokenPrice, cut_meta, meta_from_completion, system_prompt_sent
 from xmas.llms.parts import Part, prompt_messages, record_text
 from xmas.llms.scoring import ScoredSequence
 from xmas.media import Capabilities
-from xmas.tools import Tool, ToolCallRequest, turn_usage
-from xmas.trace import TokenUsage
 from xmas.utils import approximate_tokens, error_message, retry_after_seconds, timestamp
 
 if TYPE_CHECKING:
@@ -108,7 +108,7 @@ class APILLM(promptolution.APILLM):
     refused; every paid attempt is summed into the meta.
 
     A call made in a run ends within a moment once the run is stopped
-    (:func:`~xmas.budget.cancel_flag`): the request is cancelled, which closes
+    (:func:`~xmas.harnesses.budget.cancel_flag`): the request is cancelled, which closes
     its connection, and :class:`~xmas.errors.Stopped` carries what the call
     used. Only a streamed call (``stream=True``) keeps the answer received
     before the cut.
@@ -509,7 +509,7 @@ class APILLM(promptolution.APILLM):
         finished cleanly. An empty answer
         that was cut or refused raises at once, since the same request would
         only repeat it. Inside a metered call the waits end once the call's
-        :func:`~xmas.budget.cancel_flag` is set (:meth:`wait_for_attempt`).
+        :func:`~xmas.harnesses.budget.cancel_flag` is set (:meth:`wait_for_attempt`).
         The meta keeps the system prompt the request sent, when it is not
         promptolution's default.
         """

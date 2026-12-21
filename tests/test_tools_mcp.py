@@ -27,10 +27,10 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from xmas import MAS, Agent, ToolCall
 from xmas.errors import BadFormat, XmasError
+from xmas.harnesses.tools import index_tools, run_script
+from xmas.harnesses.tools.mcp import MCPTools, media_blocks, result_text
 from xmas.media import Ref
-from xmas.nodes import ScriptNode
-from xmas.tools import index_tools, run_script
-from xmas.tools.mcp import MCPTools, media_blocks, result_text
+from xmas.topologies.nodes.script import ScriptNode
 from xmas.values import JSON, TEXT, parse_type
 
 from .conftest import MockLLM, req

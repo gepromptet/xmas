@@ -1,4 +1,4 @@
-"""xmas.tools: describing tools, resolving them in a MAS, and the per-agent tool loop.
+"""xmas.harnesses.tools: describing tools, resolving them in a MAS, and the per-agent tool loop.
 
 No network: the model is a scripted double and the tool source a recording one.
 """
@@ -19,12 +19,7 @@ from pydantic import Field
 from xmas import END, MAS, START, Agent, Budget, ErrorKind, TokenUsage, ToolCall
 from xmas.convert import document_text
 from xmas.errors import BadFormat, Stopped, XmasError
-from xmas.llms.call_log import CallLog
-from xmas.media import Ref
-from xmas.optimizers.graph_updater import GraphUpdater
-from xmas.optimizers.synthesis import MechanicalSynthesizer
-from xmas.optimizers.topology import TopologyBudget
-from xmas.tools import (
+from xmas.harnesses.tools import (
     LocalTools,
     Tool,
     ToolCallRequest,
@@ -32,6 +27,11 @@ from xmas.tools import (
     run_script,
     tool,
 )
+from xmas.llms.call_log import CallLog
+from xmas.media import Ref
+from xmas.optimizers.graph_updater import GraphUpdater
+from xmas.optimizers.synthesis import MechanicalSynthesizer
+from xmas.optimizers.topology import TopologyBudget
 from xmas.utils import timestamp
 
 from .conftest import URL, FakeToolSource, MockLLM, add, answer, recording_llm, req, status_error

@@ -16,7 +16,7 @@ from typing import Any, cast
 import pytest
 import yaml
 
-import xmas.verify
+import xmas.bundles.verify
 from tests.conftest import (
     DECK,
     LONG_PAGE,
@@ -33,13 +33,13 @@ from tests.conftest import (
     render_pages,
 )
 from xmas import MAS, Agent, Budget, ErrorKind, HumanNode, SubsystemNode
-from xmas.bundle import Lock
+from xmas.bundles.bundle import Lock
+from xmas.bundles.examples import Check, parse_examples, run_checks, save_examples
+from xmas.bundles.verify import VerifyFailed, VerifyReport, VerifyWarning, verify
 from xmas.config import Config
 from xmas.convert import document_text
-from xmas.examples import Check, parse_examples, run_checks, save_examples
-from xmas.runtime import run_node
-from xmas.trace import AgentRecord
-from xmas.verify import VerifyFailed, VerifyReport, VerifyWarning, verify
+from xmas.harnesses.records.trace import AgentRecord
+from xmas.harnesses.run import run_node
 
 NAMES = Config(catalogue=("writer-model", "judge-model", "vision-model"))
 """A configured catalogue holding every model name the test systems bind."""
@@ -166,7 +166,7 @@ def test_level_0_unchanged_since_saved(tmp_path: Path, monkeypatch: pytest.Monke
     (folder / "prompts" / "noter.md").write_text("Write notes, by hand: {plan}\n", encoding="utf-8")
     (folder / "prompts" / "captioner.md").unlink()
     examples_file(folder)
-    monkeypatch.setattr(xmas.verify, "code_hashes", lambda mas: {**lock.code, "render_page": "b"})
+    monkeypatch.setattr(xmas.bundles.verify, "code_hashes", lambda mas: {**lock.code, "render_page": "b"})
     with pytest.warns(VerifyWarning, match="level 0 differs"):
         report = verify(d, 0)
     assert report.lines() == [

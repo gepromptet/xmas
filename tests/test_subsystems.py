@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from xmas import MAS, Agent, Budget, ErrorKind, SubsystemNode, TokenUsage
-from xmas.edges import Edge, EdgeKind
+from xmas.topologies.edges.edge import Edge, EdgeKind
 
 from .conftest import MockLLM
 

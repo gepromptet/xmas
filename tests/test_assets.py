@@ -15,6 +15,7 @@ import pytest
 
 from xmas.convert import document_text, table_rows
 from xmas.errors import XmasError
+from xmas.harnesses.tools import tool
 from xmas.media import (
     TEXT_ONLY,
     Capabilities,
@@ -28,7 +29,6 @@ from xmas.media import (
     kind_of,
     store,
 )
-from xmas.tools import tool
 from xmas.values import (
     ASSET_TYPES,
     FILE,

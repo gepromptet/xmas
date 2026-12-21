@@ -20,13 +20,13 @@ from dataclasses import asdict, dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from xmas.errors import ErrorKind
-from xmas.prompts import extract_placeholders
+from xmas.topologies.nodes.prompts import extract_placeholders
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
 
-    from xmas.budget import RunMeter
-    from xmas.trace import AgentRecord
+    from xmas.harnesses.budget import RunMeter
+    from xmas.harnesses.records.trace import AgentRecord
 
 __all__ = [
     "DEFAULT_LEAKS",

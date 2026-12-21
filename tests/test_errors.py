@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 from xmas.errors import BudgetExceeded, ErrorKind, RunStatus, XmasError, classify, kind_of_finish
-from xmas.trace import AgentRecord, TokenUsage, Trace
+from xmas.harnesses.records.trace import AgentRecord, TokenUsage, Trace
 
 from .conftest import URL, status_error
 

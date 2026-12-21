@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
     from promptolution.llms.base_llm import BaseLLM
 
-    from xmas.trace import Trace
+    from xmas.harnesses.records.trace import Trace
 
 __all__ = [
     "Attributor",

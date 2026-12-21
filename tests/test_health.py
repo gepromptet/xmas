@@ -7,10 +7,10 @@ from typing import Any
 
 import pytest
 
-from xmas.budget import Budget, RunMeter
 from xmas.errors import ErrorKind
-from xmas.health import Flag, Health, HealthSettings, summarize
-from xmas.trace import AgentRecord, Rejected
+from xmas.harnesses.budget import Budget, RunMeter
+from xmas.harnesses.records.health import Flag, Health, HealthSettings, summarize
+from xmas.harnesses.records.trace import AgentRecord, Rejected
 from xmas.values import JSON, TEXT, check_value, fits, parse_type, render_value
 
 

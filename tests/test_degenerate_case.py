@@ -12,7 +12,7 @@ from promptolution.tasks.classification_tasks import ClassificationTask
 from promptolution.utils.prompt import Prompt
 
 from xmas import MAS, Agent
-from xmas.prompts import decode_prompts, encode_prompts
+from xmas.topologies.nodes.prompts import decode_prompts, encode_prompts
 
 from .conftest import MockLLM
 

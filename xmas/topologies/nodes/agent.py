@@ -6,7 +6,7 @@ import copy
 from collections.abc import Mapping
 from typing import Any, ClassVar
 
-from xmas.schemas import compile_form
+from xmas.topologies.nodes.forms import compile_form
 from xmas.values import JSON, parse_type
 
 __all__ = [
@@ -39,7 +39,7 @@ class Agent:
         output_type: The type of the value the agent writes, ``"text"`` or
             ``"json"``.
         schema: The answer form a json answer must match, in the dialect of
-            :mod:`xmas.schemas`, or ``None`` for any JSON.
+            :mod:`xmas.topologies.nodes.forms`, or ``None`` for any JSON.
         frozen: Whether the node is frozen: no optimizer changes its prompt, model, wiring or edges.
             A frozen agent makes the system typed.
     """

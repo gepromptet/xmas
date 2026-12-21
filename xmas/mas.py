@@ -15,15 +15,21 @@ from typing import TYPE_CHECKING, Any
 import yaml
 from promptolution.predictors.base_predictor import BasePredictor
 
-from xmas import bundle, examples, runtime
-from xmas import verify as verification
-from xmas.agent import Agent
-from xmas.chains import ChainShape, ForEach
-from xmas.check import MERGE_LAST, SystemInfo, check_system, script_maps
+from xmas.bundles import bundle, examples
+from xmas.bundles import verify as verification
+from xmas.bundles.spec import VERSION_2, validate_spec, validate_spec_v2
 from xmas.config import Config, ModelEntry, build_llms, resolve_names, tool_sources
-from xmas.edges import Edge, EdgeKind, dump_edges, parse_edges
 from xmas.errors import MissingModel
-from xmas.graph import (
+from xmas.harnesses import run as runtime
+from xmas.harnesses.records.health import HealthSettings
+from xmas.harnesses.records.store import Store, open_store
+from xmas.harnesses.tools import Tool, ToolIndex, ToolSource, index_tools, select_tools, tool
+from xmas.media import TEXT_ONLY, Capabilities
+from xmas.topologies.check import MERGE_LAST, SystemInfo, check_system, script_maps
+from xmas.topologies.edges.chains import ChainShape, ForEach
+from xmas.topologies.edges.edge import Edge, EdgeKind, dump_edges, parse_edges
+from xmas.topologies.edges.predicates import parse_predicate
+from xmas.topologies.graph import (
     END,
     SENTINELS,
     START,
@@ -35,15 +41,10 @@ from xmas.graph import (
     terminal_agent,
     validate_graph,
 )
-from xmas.health import HealthSettings
-from xmas.human import Asker, HumanNode
-from xmas.media import TEXT_ONLY, Capabilities
-from xmas.nodes import ScriptNode, SubsystemNode
-from xmas.predicates import parse_predicate
-from xmas.prompts import decode_prompts, encode_prompts
-from xmas.spec import VERSION_2, validate_spec, validate_spec_v2
-from xmas.store import Store, open_store
-from xmas.tools import Tool, ToolIndex, ToolSource, index_tools, select_tools, tool
+from xmas.topologies.nodes.agent import Agent
+from xmas.topologies.nodes.human import Asker, HumanNode
+from xmas.topologies.nodes.prompts import decode_prompts, encode_prompts
+from xmas.topologies.nodes.script import ScriptNode, SubsystemNode
 from xmas.values import TEXT, ValueType, parse_type
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -53,8 +54,8 @@ if TYPE_CHECKING:  # pragma: no cover
     import networkx as nx
     from promptolution.llms.base_llm import BaseLLM
 
-    from xmas.budget import Budget
-    from xmas.trace import Event, Trace
+    from xmas.harnesses.budget import Budget
+    from xmas.harnesses.records.trace import Event, Trace
 
 __all__ = [
     "MAS",
@@ -80,7 +81,7 @@ class MAS(BasePredictor):
     A system is plain or typed. A typed system adds script nodes (nodes that run a
     callable without a model), subsystems (nodes that run a whole system), human
     nodes (which ask a person), typed values, answer forms, declared inputs and
-    conditional edges, and is checked by :func:`xmas.check.check_system` when
+    conditional edges, and is checked by :func:`xmas.topologies.check.check_system` when
     it is built.
 
     Attributes:
@@ -94,7 +95,7 @@ class MAS(BasePredictor):
         health: The thresholds of the run's health signals, or ``None`` for
             the defaults.
         edges: The declared edges, in order, without the implicit wiring from
-            :data:`~xmas.graph.START` and to :data:`~xmas.graph.END`.
+            :data:`~xmas.topologies.graph.START` and to :data:`~xmas.topologies.graph.END`.
         inputs: The values a run starts with, with their types; ``{query: text}``
             unless a typed system declares others.
         merges: ``{value: "last"}`` for values several nodes may write.
@@ -102,7 +103,7 @@ class MAS(BasePredictor):
         outputs: The declared outputs with their types; a run's
             ``Trace.outputs`` holds their final values.
         retry: ``{node: {error kind: attempts}}``: how often a failed visit
-            runs again on each kind of :data:`~xmas.check.RETRYABLE`.
+            runs again on each kind of :data:`~xmas.topologies.check.RETRYABLE`.
         prompt_names: ``{agent: prompt name}`` for agents that share one prompt.
         models: ``{model name: Capabilities}``: what each bound model takes and
             gives besides text, as declared, a :class:`~xmas.config.ModelEntry`
@@ -112,7 +113,7 @@ class MAS(BasePredictor):
         info: What the typed check learned (types, writers, joins); ``None``
             in a plain system.
         graph: The topology as a ``networkx.DiGraph`` over node names plus the
-            :data:`~xmas.graph.START` and :data:`~xmas.graph.END` sentinels.
+            :data:`~xmas.topologies.graph.START` and :data:`~xmas.topologies.graph.END` sentinels.
         llm: The default model, used by any agent without its own binding.
         llms: Additional models by name, which agents bind to via ``Agent.model``. A name no model is given
             for fails only the run that reaches an agent bound to it (:class:`~xmas.errors.MissingModel`).
@@ -120,7 +121,7 @@ class MAS(BasePredictor):
         budget: Limits for each run, or ``None`` for none; never part of the spec.
         asker: How a run asks a person, or ``None``; never part of the spec.
         store: Where runs are logged and paused runs kept: a store, or
-            ``None`` for the one :func:`xmas.store.open_store` opens on first
+            ``None`` for the one :func:`xmas.harnesses.records.store.open_store` opens on first
             use; never part of the spec.
         max_visits: How often one agent of a plain cycle may run in a single
             query before its back edges close.
@@ -191,7 +192,7 @@ class MAS(BasePredictor):
         Args:
             agents: The agents, in any order.
             edges: ``(source, target)`` pairs between node names, or
-                :class:`~xmas.edges.Edge` objects. Nodes left unconnected are
+                :class:`~xmas.topologies.edges.edge.Edge` objects. Nodes left unconnected are
                 wired from the source sentinel and to the terminal sentinel.
             llm: Default model for agents without their own binding.
             llms: Models by name, for per-agent bindings via ``Agent.model``.
@@ -222,7 +223,7 @@ class MAS(BasePredictor):
             health: Thresholds of the health signals; ``None`` keeps the
                 defaults.
             each: ``{node: form}`` for every node of a ``for each`` chain, the
-                form a :class:`~xmas.chains.ForEach`, its text such as
+                form a :class:`~xmas.topologies.edges.chains.ForEach`, its text such as
                 ``"page in plan.slides"``, or its spec mapping.
             outputs: ``{name: type}`` of the values a run returns; several
                 nodes may then feed the end.
@@ -235,19 +236,19 @@ class MAS(BasePredictor):
                 such as ``image``, and answers with. A model not named here
                 states its own through ``accepts`` and ``produces``
                 attributes, else reads and writes text only.
-            human_nodes: Nodes that ask a person (:class:`~xmas.human.HumanNode`).
-            asker: How a run asks a person (:class:`~xmas.human.Asker`);
+            human_nodes: Nodes that ask a person (:class:`~xmas.topologies.nodes.human.HumanNode`).
+            asker: How a run asks a person (:class:`~xmas.topologies.nodes.human.Asker`);
                 runtime state like ``llm``, never part of the spec.
             store: Where runs are logged and paused runs kept: a
-                :class:`~xmas.store.Store`, a file path, or ``":memory:"``
+                :class:`~xmas.harnesses.records.store.Store`, a file path, or ``":memory:"``
                 for a store in memory that logs nothing. ``None`` opens the
-                configured file (:func:`~xmas.store.open_store`) when a run
+                configured file (:func:`~xmas.harnesses.records.store.open_store`) when a run
                 first needs it. Never part of the spec.
 
         Raises:
             ValueError: If the system is not runnable. A typed system
                 raises once, listing every problem
-                :func:`~xmas.check.check_system` finds.
+                :func:`~xmas.topologies.check.check_system` finds.
         """
         self.edges = tuple(edge if isinstance(edge, Edge) else Edge(*edge) for edge in edges or ())
         self.health = health
@@ -356,7 +357,7 @@ class MAS(BasePredictor):
         self.graph = self.info.graph
 
     def chain_system(self, shape: ChainShape, inputs: Mapping[str, ValueType], written: Mapping[str, ValueType]) -> MAS:
-        """Build the system one item of a chain runs; :func:`~xmas.check.check_system` asks for it."""
+        """Build the system one item of a chain runs; :func:`~xmas.topologies.check.check_system` asks for it."""
         return ChainSystem(self, shape, inputs, written)
 
     def checked(self, refusal: str = "A plain system is not checked.") -> SystemInfo:
@@ -366,7 +367,7 @@ class MAS(BasePredictor):
         return self.info
 
     def runs(self) -> Store:
-        """Return the run store, opening the configured one (:func:`~xmas.store.open_store`) on first use.
+        """Return the run store, opening the configured one (:func:`~xmas.harnesses.records.store.open_store`) first.
 
         A path set as ``store`` after construction opens there.
         """
@@ -609,7 +610,7 @@ class MAS(BasePredictor):
 
         ``prompts`` and ``xs`` are parallel: element ``i`` is the prompt set to
         run against input ``i``. Each prompt set is an encoding produced by
-        :func:`xmas.prompts.encode_prompts`, which for a single-agent MAS is the
+        :func:`xmas.topologies.nodes.prompts.encode_prompts`, which for a single-agent MAS is the
         bare prompt string, so promptolution's optimizers need no adapter.
 
         The MAS itself is not mutated; each element runs against its own prompts.
@@ -723,9 +724,9 @@ class MAS(BasePredictor):
         """Return the plain-data spec for this MAS: prompts, topology and model bindings by name.
 
         The LLM objects, tools and budget are runtime state, not spec. A
-        typed spec is canonical: sections in :data:`~xmas.spec.V2_KEYS`
+        typed spec is canonical: sections in :data:`~xmas.bundles.spec.V2_KEYS`
         order, empty or default sections left out, edges as
-        :func:`~xmas.edges.dump_edges` writes them, prompts in a top-level
+        :func:`~xmas.topologies.edges.edge.dump_edges` writes them, prompts in a top-level
         ``prompts`` section, and a ``callables`` entry for every callable a node
         uses.
         """
@@ -827,7 +828,7 @@ class MAS(BasePredictor):
         """Rebuild a MAS from a spec.
 
         A spec with ``version: 2`` is read as a typed spec; any other goes through
-        :func:`~xmas.spec.validate_spec` as a plain spec.
+        :func:`~xmas.bundles.spec.validate_spec` as a plain spec.
 
         ``llm``, ``llms`` and ``tools`` resolve the spec's model bindings, the
         agents' tool names and the script nodes' callables.
@@ -971,7 +972,7 @@ class MAS(BasePredictor):
         one file. Into an existing folder only the files whose parsed content
         changed are written, files the system no longer has are deleted, and
         ``examples/`` and ``optimize.yaml`` are never touched; the lock is
-        written last. Sets :attr:`bundle`. See :mod:`xmas.bundle`.
+        written last. Sets :attr:`bundle`. See :mod:`xmas.bundles.bundle`.
 
         Raises:
             ValueError: If the name does not end in ``.mas``, the folder is not
@@ -980,7 +981,7 @@ class MAS(BasePredictor):
         self.bundle = bundle.write(path, bundle.files_of(self), bundle.code_hashes(self), zipped=zipped)
         return self.bundle
 
-    def verify(  # noqa: PLR0913  the public signature: one keyword per option of xmas.verify.verify
+    def verify(  # noqa: PLR0913  the public signature: one keyword per option of xmas.bundles.verify.verify
         self,
         level: int = 1,
         *,
@@ -990,12 +991,12 @@ class MAS(BasePredictor):
         examples: str | os.PathLike[str] | None = None,
         config: Config | None = None,
     ) -> verification.VerifyReport:
-        """Verify the system up to ``level`` and return the report; see :func:`xmas.verify.verify`.
+        """Verify the system up to ``level`` and return the report; see :func:`xmas.bundles.verify.verify`.
 
         Level 0 compares the bundle with its lock, level 1 checks every part
         without a model call, level 2 runs the warm-up examples under a small
         budget. A report that is not ok warns once, or raises
-        :class:`~xmas.verify.VerifyFailed` when ``strict``.
+        :class:`~xmas.bundles.verify.VerifyFailed` when ``strict``.
         """
         where = None if examples is None else Path(examples)
         return verification.verify(self, level, budget=budget, strict=strict, only=only, examples=where, config=config)
@@ -1008,7 +1009,7 @@ class MAS(BasePredictor):
         file: str = "warmup",
         path: str | os.PathLike[str] | None = None,
     ) -> list[str]:
-        """Record one warm-up case per node from a run's trace into the bundle; see :func:`xmas.examples.save_examples`.
+        """Record one warm-up case per node from a trace, as :func:`~xmas.bundles.examples.save_examples` does.
 
         Returns:
             The names of the cases written to ``examples/<file>.yaml``.
@@ -1035,7 +1036,7 @@ class MAS(BasePredictor):
         callable is found by its ``import`` path and bound to its ``params``,
         and a remote one reaches the tool server its ``server`` names in the
         configuration. A bundle may name any code, so without ``trust`` load
-        imports nothing: a python callable must be a :class:`~xmas.tools.Tool`
+        imports nothing: a python callable must be a :class:`~xmas.harnesses.tools.Tool`
         in a module already imported. ``overlay`` (``{agent: model name}``) rebinds agents
         before anything is built. With ``resolve``, every bound model id is
         checked against the configured catalogue: a miss is a
@@ -1403,7 +1404,7 @@ def callable_sources(
 
     A python callable is found (a :class:`Tool` as it is, a function made one
     when trusted) and bound to its ``params``; the remote ones of each named server
-    share one :class:`~xmas.tools.mcp.MCPTools` on the configured address.
+    share one :class:`~xmas.harnesses.tools.mcp.MCPTools` on the configured address.
     """
     offered = set(index_tools(supplied)) if supplied else set()
     built: dict[str, Tool] = {}

@@ -6,13 +6,13 @@ not on it is an implementation detail and may change without notice.
 Import what you write from `xmas` itself: `from xmas import MAS, Agent, ScriptNode, tool, TokenPrice`.
 Three namespaces are public for specialists: `xmas.optimizers` (optimizers and
 attributors), `xmas.llms` (model classes and protocols, `CallMeta`, `CallRecord`) and
-`xmas.convert` (`document_text`, `table_rows`); `MCPTools` comes from `xmas.tools.mcp`,
+`xmas.convert` (`document_text`, `table_rows`); `MCPTools` comes from `xmas.harnesses.tools.mcp`,
 since MCP is an extra. The other modules named below are where each name is defined,
 for reference; import it from `xmas` or one of those namespaces.
 
 ## Defining a system
 
-::: xmas.agent.Agent
+::: xmas.topologies.nodes.agent.Agent
 
 ::: xmas.mas.MAS
     options:
@@ -60,7 +60,7 @@ that closes the loop decides whether to take it by emitting `<continue>` in its
 response. Two guards bound the loop regardless of what a prompt says: that
 agent's own visit count, and `max_steps` behind it.
 
-::: xmas.graph
+::: xmas.topologies.graph
     options:
       members:
         - START
@@ -77,15 +77,15 @@ agent's own visit count, and `max_steps` behind it.
 
 The record a run leaves behind, and the input an attributor computes on.
 
-::: xmas.trace.Trace
+::: xmas.harnesses.records.trace.Trace
 
-::: xmas.trace.AgentRecord
+::: xmas.harnesses.records.trace.AgentRecord
 
-::: xmas.trace.ToolCall
+::: xmas.harnesses.records.trace.ToolCall
 
-::: xmas.trace.TokenUsage
+::: xmas.harnesses.records.trace.TokenUsage
 
-::: xmas.trace.Event
+::: xmas.harnesses.records.trace.Event
 
 ## Budgets and errors
 
@@ -103,7 +103,7 @@ On xmas's own model class, `APILLM`, permanent errors (a 4xx other than 408,
 `APILLM(full_response=False)` restores promptolution's path for plain agents,
 which retries every error.
 
-::: xmas.budget.Budget
+::: xmas.harnesses.budget.Budget
 
 ::: xmas.errors
     options:
@@ -199,7 +199,7 @@ against `MAS(..., tools=[...])` when the system is built. `MCPTools` needs the
 or in its `call_kwargs`, never as defaults, and the model's `system_prompt`
 when it has one. Every requested call runs, since a tool call need not be idempotent.
 
-::: xmas.tools
+::: xmas.harnesses.tools
     options:
       members:
         - Tool
@@ -209,7 +209,7 @@ when it has one. Every requested call runs, since a tool call need not be idempo
         - LocalTools
         - run_script
 
-::: xmas.tools.mcp.MCPTools
+::: xmas.harnesses.tools.mcp.MCPTools
 
 ::: xmas.llms.masking
     options:
@@ -272,9 +272,9 @@ Refused, with a message saying so: `to_yaml` on a typed system (`save(path)`
 writes it as a `.mas` bundle; `to_dict()` gives its spec), and `run(query)` on a
 system whose inputs are not exactly `{query: text}` (`run_state(values)` runs it).
 
-::: xmas.nodes.ScriptNode
+::: xmas.topologies.nodes.script.ScriptNode
 
-::: xmas.edges
+::: xmas.topologies.edges.edge
     options:
       members:
         - Edge
@@ -297,7 +297,7 @@ system whose inputs are not exactly `{query: text}` (`run_state(values)` runs it
         - plain
         - coerce_asset
 
-::: xmas.schemas
+::: xmas.topologies.nodes.forms
     options:
       members:
         - compile_form
@@ -305,7 +305,7 @@ system whose inputs are not exactly `{query: text}` (`run_state(values)` runs it
         - FormError
         - RETRY_NOTE
 
-::: xmas.check
+::: xmas.topologies.check
     options:
       members:
         - check_system
@@ -313,7 +313,7 @@ system whose inputs are not exactly `{query: text}` (`run_state(values)` runs it
         - RESERVED_READS
         - RETRYABLE
 
-::: xmas.routes
+::: xmas.topologies.edges.routes
     options:
       members:
         - Join
@@ -349,7 +349,7 @@ typed system as one node: `reads` maps its inputs from outer values,
 `writes` its values back out. It spends from the outer budget, and its record
 holds the inner trace (`Trace.walk()` yields every record with its subsystem path).
 
-::: xmas.nodes.SubsystemNode
+::: xmas.topologies.nodes.script.SubsystemNode
 
 `frozen: true` on a node (`Agent(..., frozen=True)`) keeps it as it is through every
 optimizer: no prompt, model, read, write or edge of it changes, none removes it.
@@ -369,14 +369,14 @@ reads, writes and `frozen`; every edge with its kind and condition; the join of
 each node fed by several edges; an `id` hashed from it. Like the spec, it names
 models only: endpoints and keys come from configuration.
 
-::: xmas.predicates
+::: xmas.topologies.edges.predicates
     options:
       members:
         - parse_predicate
         - Predicate
         - PredicateError
 
-::: xmas.health
+::: xmas.harnesses.records.health
     options:
       members:
         - Health
@@ -407,7 +407,7 @@ and the run goes on; those three end the run. A `while` edge inside a chain
 loops per item, and its cap counts per item; a `while` edge into the head
 counts passes of the whole chain. `Budget(max_parallel_calls=n)` caps the model
 calls in flight across branches, subsystems and items. Each graph run has a pool of up
-to `xmas.runtime.BRANCH_THREADS` (64) threads, whatever the host's cores, so the
+to `xmas.harnesses.run.BRANCH_THREADS` (64) threads, whatever the host's cores, so the
 branches and `at once` items of a run truly run together on a small machine too.
 
 **`MAS.run_state(values, on_event=None)`** runs a typed system on all of
@@ -435,7 +435,7 @@ one prompt, through the first agent that shares it, unless one of them is frozen
 `describe()` gains `for each`, `placeholders` and `retry` on nodes, and
 `outputs` and `groups` (one per chain) at the top, each only when set.
 
-::: xmas.chains
+::: xmas.topologies.edges.chains
     options:
       members:
         - ForEach
@@ -643,7 +643,7 @@ the first to finish wins (`RunMeter.win`) and writes, the others are cut
 and its paid cost, its `end` event `lost`. A contestant that fails goes no
 further; the race fails with the last failure when every contestant failed.
 
-::: xmas.human
+::: xmas.topologies.nodes.human
     options:
       members:
         - Question
@@ -658,7 +658,7 @@ further; the race fails with the last failure when every contestant failed.
         - TIE
         - DEFAULT_LABELS
 
-::: xmas.human.HumanNode
+::: xmas.topologies.nodes.human.HumanNode
     options:
       heading_level: 3
       show_root_full_path: false
@@ -674,7 +674,7 @@ further; the race fails with the last failure when every contestant failed.
         - templates
         - to_dict
 
-::: xmas.store
+::: xmas.harnesses.records.store
     options:
       members:
         - RunRow
@@ -682,7 +682,7 @@ further; the race fails with the last failure when every contestant failed.
         - open_store
         - XMAS_TYPES
 
-::: xmas.store.Store
+::: xmas.harnesses.records.store.Store
     options:
       heading_level: 3
       show_root_full_path: false
@@ -711,7 +711,7 @@ further; the race fails with the last failure when every contestant failed.
         - save_run
         - trace
 
-::: xmas.store.RunLog
+::: xmas.harnesses.records.store.RunLog
     options:
       heading_level: 3
       show_root_full_path: false
@@ -722,7 +722,7 @@ further; the race fails with the last failure when every contestant failed.
         - event
         - record
 
-::: xmas.budget
+::: xmas.harnesses.budget
     options:
       members:
         - CancelFlag
@@ -731,7 +731,7 @@ further; the race fails with the last failure when every contestant failed.
         - RUNNING
         - SLICE_S
 
-::: xmas.budget.RunMeter
+::: xmas.harnesses.budget.RunMeter
     options:
       heading_level: 3
       show_root_full_path: false
@@ -791,7 +791,7 @@ report that is not ok warns once, or raises `VerifyFailed` when `strict`.
 **`MAS.save_examples(trace, *, nodes=None, file="warmup", path=None)`** records
 one node case per node from a trace into `examples/<file>.yaml`.
 
-::: xmas.bundle
+::: xmas.bundles.bundle
     options:
       members:
         - files_of
@@ -807,7 +807,7 @@ one node case per node from a trace into `examples/<file>.yaml`.
         - LockDiff
         - compare
 
-::: xmas.examples
+::: xmas.bundles.examples
     options:
       members:
         - Check
@@ -819,7 +819,7 @@ one node case per node from a trace into `examples/<file>.yaml`.
         - save_examples
         - CHECK_KINDS
 
-::: xmas.verify
+::: xmas.bundles.verify
     options:
       members:
         - verify
@@ -829,7 +829,7 @@ one node case per node from a trace into `examples/<file>.yaml`.
         - BUDGET_USD
         - PER_EXAMPLE_USD
 
-::: xmas.verify.VerifyReport
+::: xmas.bundles.verify.VerifyReport
     options:
       heading_level: 3
       show_root_full_path: false
@@ -867,7 +867,7 @@ one node case per node from a trace into `examples/<file>.yaml`.
 
 ## Prompts
 
-::: xmas.prompts
+::: xmas.topologies.nodes.prompts
     options:
       members:
         - safe_format
@@ -954,7 +954,7 @@ that uses it.
 
 ## Serialization
 
-::: xmas.spec
+::: xmas.bundles.spec
     options:
       members:
         - validate_spec

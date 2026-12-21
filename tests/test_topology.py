@@ -16,9 +16,7 @@ import pandas as pd
 import pytest
 
 from xmas import MAS, Agent, Budget, Edge, MASTask, ScriptNode
-from xmas.edges import EdgeKind
-from xmas.graph import END, START, back_edges
-from xmas.health import HealthSettings
+from xmas.harnesses.records.health import HealthSettings
 from xmas.optimizers.evolution import EvolutionaryTopologyOptimizer
 from xmas.optimizers.graph_updater import GraphUpdater
 from xmas.optimizers.synthesis import LLMPromptSynthesizer, MechanicalSynthesizer, Rewrite
@@ -34,6 +32,8 @@ from xmas.optimizers.topology import (
     within_budget,
 )
 from xmas.optimizers.updaters import PromptUpdater
+from xmas.topologies.edges.edge import EdgeKind
+from xmas.topologies.graph import END, START, back_edges
 
 from .conftest import MockLLM, count_words
 

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from promptolution.predictors.base_predictor import BasePredictor
 
-from xmas.prompts import encode_prompts
+from xmas.topologies.nodes.prompts import encode_prompts
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

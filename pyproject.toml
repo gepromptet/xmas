@@ -28,7 +28,7 @@ dependencies = [
   "langgraph-checkpoint>=4.3,<5",
   "langchain-core>=1.0",
   "pyyaml>=6.0",
-  # xmas.tools builds tool schemas with pydantic directly; pinned rather than
+  # xmas.harnesses.tools builds tool schemas with pydantic directly; pinned rather than
   # left transitive (via langgraph and openai).
   "pydantic>=2.7",
   # Imported directly by xmas (api_llm.py, tools, tasks); bounds follow promptolution's.
@@ -60,7 +60,7 @@ packages = ["xmas"]
 # Optional extras: a minimal core, heavy backends opted into explicitly.
 # ---------------------------------------------------------------------------
 [project.optional-dependencies]
-# xmas.tools.mcp.MCPTools: tools served over MCP (streamable HTTP). tools/mcp.py
+# xmas.harnesses.tools.mcp.MCPTools: tools served over MCP (streamable HTTP). tools/mcp.py
 # imports httpx2 directly, so it is declared rather than left transitive via mcp.
 mcp = ["mcp>=2.2,<3", "httpx2>=2.10.0"]
 
@@ -177,8 +177,8 @@ ban-relative-imports = "parents"
 "tests/test_readme_v2.py" = ["T201", "ERA001"]
 # The command line talks to its user through stdout.
 "xmas/cli.py" = ["T201"]
-# xmas.trace is public API and always imported qualified, so it never hides the stdlib trace.
-"xmas/trace.py" = ["A005"]
+# xmas.harnesses.records.trace is public API and always imported qualified, so it never hides the stdlib trace.
+"xmas/harnesses/records/trace.py" = ["A005"]
 # The typed errors are named for what happened (BudgetExceeded, Stopped), without an Error suffix.
 "xmas/errors.py" = ["N818"]
 

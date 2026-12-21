@@ -5,7 +5,7 @@ spec. Each run gets its own :class:`RunMeter`, which counts the run's calls, cos
 and wall time and refuses a call before it starts once a limit is reached. The
 meter also holds the run's caps on calls and items in flight, passes the run's
 events to a listener, and writes its records, events and model calls to the
-run's :class:`~xmas.store.RunLog`, when it has one.
+run's :class:`~xmas.harnesses.records.store.RunLog`, when it has one.
 
 A run is stopped through its meter (:meth:`RunMeter.stop`, found by run id in
 :data:`RUNNING`): no call, script node or item starts after that, waits for a free slot
@@ -26,14 +26,14 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, cast
 
 from xmas.errors import BudgetExceeded, EmptyResponse, RaceLost, Stopped
-from xmas.trace import AgentRecord, Event, Trace
+from xmas.harnesses.records.trace import AgentRecord, Event, Trace
 from xmas.utils import timestamp
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
 
+    from xmas.harnesses.records.store import RunLog
     from xmas.llms.meta import CallMeta
-    from xmas.store import RunLog
 
 __all__ = [
     "RUNNING",

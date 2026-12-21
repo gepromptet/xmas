@@ -22,8 +22,8 @@ from xmas.values import plain
 if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Iterator
 
-    from xmas.health import Health
-    from xmas.human import Pause
+    from xmas.harnesses.records.health import Health
+    from xmas.topologies.nodes.human import Pause
 
 __all__ = [
     "EVENT_KINDS",
@@ -277,7 +277,7 @@ class Trace:
         error: Populated when the run failed, so a failed rollout is still data an
             attributor can reason about rather than a raised exception.
         error_kind: What kind of failure ``error`` is, when it is known.
-        health: What looked wrong in the run (:func:`xmas.health.summarize`),
+        health: What looked wrong in the run (:func:`xmas.harnesses.records.health.summarize`),
             or ``None`` for a trace the engine did not finish. Left out of
             ``==``, since its budget entry holds the wall time.
         outputs: The final value of each declared output, ``None`` for one

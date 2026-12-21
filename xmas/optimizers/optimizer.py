@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING, Any
 from promptolution.utils.prompt import Prompt
 
 if TYPE_CHECKING:
+    from xmas.harnesses.records.trace import Trace
     from xmas.mas import MAS
     from xmas.optimizers.attribution import Attributor
     from xmas.tasks.base import MASTask
-    from xmas.trace import Trace
 
 __all__ = [
     "MASOptimizer",

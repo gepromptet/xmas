@@ -16,9 +16,9 @@ from typing import TYPE_CHECKING, Any
 from mcp.types import AudioContent, BlobResourceContents, CallToolResult, EmbeddedResource, ImageContent, TextContent
 
 from xmas.errors import XmasError
-from xmas.tools import Tool, ToolSource
-from xmas.tools.mcp_session import McpSession
-from xmas.tools.schema import valid_tool_name
+from xmas.harnesses.tools import Tool, ToolSource
+from xmas.harnesses.tools.mcp_session import McpSession
+from xmas.harnesses.tools.schema import valid_tool_name
 
 if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Mapping
@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 
 class MCPTools(ToolSource):
-    """Tools served over MCP (streamable HTTP), as a :class:`~xmas.tools.ToolSource`.
+    """Tools served over MCP (streamable HTTP), as a :class:`~xmas.harnesses.tools.ToolSource`.
 
     Use it as a context manager, or call :meth:`close` when done::
 

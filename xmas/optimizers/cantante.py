@@ -10,15 +10,15 @@ from typing import TYPE_CHECKING, Any
 from xmas.optimizers.broker import Board, ProxyTask, Request, rounds
 from xmas.optimizers.optimizer import MASOptimizer
 from xmas.optimizers.updaters import AgentPromptView, movable_agents
-from xmas.prompts import encode_prompts
+from xmas.topologies.nodes.prompts import encode_prompts
 
 if TYPE_CHECKING:
     from promptolution.optimizers.base_optimizer import BaseOptimizer
 
+    from xmas.harnesses.records.trace import Trace
     from xmas.mas import MAS
     from xmas.optimizers.attribution import Attributor
     from xmas.tasks.base import MASTask
-    from xmas.trace import Trace
 
 __all__ = [
     "CantanteOptimizer",

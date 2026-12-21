@@ -26,10 +26,10 @@ import yaml
 from promptolution.llms.base_llm import BaseLLM
 
 import xmas
+import xmas.bundles.verify
 import xmas.config
 import xmas.mas
 import xmas.tasks
-import xmas.verify
 from xmas import (
     MAS,
     Agent,
@@ -47,16 +47,16 @@ from xmas import (
     SubsystemNode,
     TokenUsage,
 )
-from xmas.bundle import parse_prompt, read
+from xmas.bundles.bundle import parse_prompt, read
+from xmas.bundles.examples import CHECK_KINDS, parse_examples
+from xmas.bundles.spec import validate_spec_v2
+from xmas.bundles.verify import BUDGET_USD, PER_EXAMPLE_USD, VerifyFailed, VerifyWarning
 from xmas.cli import main
 from xmas.config import PARAMS, Catalogue, Config, ModelEntry, build_llms, closest
 from xmas.convert import document_text, table_rows
-from xmas.examples import CHECK_KINDS, parse_examples
+from xmas.harnesses.tools import Tool, ToolSource, tool
 from xmas.llms import APILLM
-from xmas.predicates import Context, parse_predicate
-from xmas.spec import validate_spec_v2
-from xmas.tools import Tool, ToolSource, tool
-from xmas.verify import BUDGET_USD, PER_EXAMPLE_USD, VerifyFailed, VerifyWarning
+from xmas.topologies.edges.predicates import Context, parse_predicate
 
 from .conftest import PNG, MockLLM, PaintingLLM, SeeingLLM, req
 from .test_stop import PollingLLM
@@ -556,7 +556,7 @@ def test_the_operator_table_matches_the_edge_kinds_and_the_spec_forms() -> None:
         "a -> b: {on error: [timeout]}": Edge("a", "b", kind=EdgeKind.ERROR, errors=("timeout",)),
         "a -> b: first of": Edge("a", "b", kind=EdgeKind.FIRST),
     }
-    from xmas.edges import parse_edges
+    from xmas.topologies.edges.edge import parse_edges
 
     for text, edge in forms.items():
         assert parse_edges(yaml.safe_load(f"- {text}")) == [edge], text
@@ -1222,7 +1222,7 @@ def test_media_claims_remote_and_mcp_tools() -> None:
             tools=[RemotePages()],
             llm=scripted(),
         )
-    mcp = pytest.importorskip("xmas.tools.mcp")
+    mcp = pytest.importorskip("xmas.harnesses.tools.mcp")
     assert "writes" in inspect.signature(mcp.MCPTools).parameters
 
 
@@ -1276,8 +1276,8 @@ def test_people_block_runs_as_written(capsys: pytest.CaptureFixture[str]) -> Non
 def test_people_claims_without_a_block() -> None:
     """Mirrors docs/guide/human.md."""
     from xmas import HumanNode, ReplayAsker
-    from xmas.human import ANSWER_FIELDS, COMMON_FIELDS, FORMS
     from xmas.llms.api_llm import APILLM
+    from xmas.topologies.nodes.human import ANSWER_FIELDS, COMMON_FIELDS, FORMS
 
     assert FORMS == ("ask", "judge", "approve", "edit")
     assert ANSWER_FIELDS == {
@@ -1439,7 +1439,7 @@ def configured_endpoint(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Mock
         return Catalogue(("llama-3.1-8b", "text-model"), "endpoint")
 
     monkeypatch.setattr(xmas.config, "read_catalogue", listed)
-    monkeypatch.setattr(xmas.verify, "read_catalogue", listed)
+    monkeypatch.setattr(xmas.bundles.verify, "read_catalogue", listed)
     monkeypatch.setattr(xmas.mas, "build_llms", lambda names, models, config: dict.fromkeys(names, llm))
     return llm
 

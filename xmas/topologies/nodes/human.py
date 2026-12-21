@@ -28,7 +28,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from typing import Any, Protocol, cast
 
-from xmas.trace import Trace
+from xmas.harnesses.records.trace import Trace
 from xmas.values import TEXT, ValueType, check_value, parse_type, render_value
 
 __all__ = [
@@ -178,7 +178,7 @@ class HumanNode:
 
     Construction checks the shape of each setting; whether the settings fit the
     form and the reads is :meth:`problems`' question, asked by
-    :func:`xmas.check.check_system`.
+    :func:`xmas.topologies.check.check_system`.
     """
 
     name: str

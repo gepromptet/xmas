@@ -16,11 +16,11 @@ from typing import Any, cast
 import pytest
 
 from xmas import MAS, Agent, Budget, ErrorKind, SubsystemNode, TokenUsage
-from xmas.edges import Edge, EdgeKind
+from xmas.harnesses.records.trace import Trace
+from xmas.harnesses.tools import tool
 from xmas.media import Image, Ref
-from xmas.nodes import ScriptNode
-from xmas.tools import tool
-from xmas.trace import Trace
+from xmas.topologies.edges.edge import Edge, EdgeKind
+from xmas.topologies.nodes.script import ScriptNode
 
 from .conftest import PNG, MockLLM, PaintingLLM, SeeingLLM
 

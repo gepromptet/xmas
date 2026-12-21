@@ -21,11 +21,13 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from xmas.agent import Agent
-from xmas.chains import Chain, ChainShape, collapse, find_chains
-from xmas.edges import ANY_ERROR, Edge, EdgeKind
 from xmas.errors import RUN_ENDS, ErrorKind
-from xmas.graph import (
+from xmas.llms.meta import supports_images, supports_parts
+from xmas.topologies.edges.chains import Chain, ChainShape, collapse, find_chains
+from xmas.topologies.edges.edge import ANY_ERROR, Edge, EdgeKind
+from xmas.topologies.edges.predicates import BUILTINS, KEYWORDS, Predicate, PredicateError, parse_predicate
+from xmas.topologies.edges.routes import Join, RouteGraph
+from xmas.topologies.graph import (
     END,
     SENTINELS,
     START,
@@ -37,13 +39,11 @@ from xmas.graph import (
     loop_problems,
     validate_graph,
 )
-from xmas.human import ANSWER_FIELDS, COMMON_FIELDS, HumanNode, template_paths
-from xmas.llms.meta import supports_images, supports_parts
-from xmas.nodes import ScriptNode, SubsystemNode
-from xmas.predicates import BUILTINS, KEYWORDS, Predicate, PredicateError, parse_predicate
-from xmas.prompts import extract_placeholders
-from xmas.routes import Join, RouteGraph
-from xmas.schemas import compile_form
+from xmas.topologies.nodes.agent import Agent
+from xmas.topologies.nodes.forms import compile_form
+from xmas.topologies.nodes.human import ANSWER_FIELDS, COMMON_FIELDS, HumanNode, template_paths
+from xmas.topologies.nodes.prompts import extract_placeholders
+from xmas.topologies.nodes.script import ScriptNode, SubsystemNode
 from xmas.values import JSON, KINDS, LIST_PREFIX, TEXT, ValueType, asset_kind, fits, parse_type
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -51,9 +51,9 @@ if TYPE_CHECKING:  # pragma: no cover
 
     import networkx as nx
 
+    from xmas.harnesses.tools import Tool, ToolIndex
     from xmas.mas import MAS
     from xmas.media import Capabilities
-    from xmas.tools import Tool, ToolIndex
 
 __all__ = [
     "MERGE_LAST",
@@ -109,10 +109,10 @@ class SystemInfo:
     Attributes:
         types: The type of every value, inputs and writes alike.
         writers: The nodes writing each written value, in node order.
-        joins: Each node with several incoming edges, :data:`~xmas.graph.END`
+        joins: Each node with several incoming edges, :data:`~xmas.topologies.graph.END`
             included, as a merge or a join.
         graph: The topology, with the implicit wiring from
-            :data:`~xmas.graph.START` and to :data:`~xmas.graph.END`.
+            :data:`~xmas.topologies.graph.START` and to :data:`~xmas.topologies.graph.END`.
         predicates: The parsed predicate of every ``when``, ``while`` and
             ``switch`` edge the engine wires (a switch's is its path).
         chains: Each ``for each`` chain, keyed by its head.
@@ -292,7 +292,7 @@ Node = Agent | ScriptNode | SubsystemNode | HumanNode
 def node_io(mas: MAS, nodes: dict[str, Node]) -> tuple[Reads, Writes, dict[str, list[str]]]:
     """Return what each node reads and writes, and per node the problems of its tools, prompt, callable or subsystem.
 
-    A human's own problems (:meth:`~xmas.human.HumanNode.problems`) are its node's
+    A human's own problems (:meth:`~xmas.topologies.nodes.human.HumanNode.problems`) are its node's
     problems too.
     """
     problems: dict[str, list[str]] = {}

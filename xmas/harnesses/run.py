@@ -1,14 +1,14 @@
 """Compile a MAS and run it.
 
 The topology compiles to a LangGraph state graph here and nowhere else. No type
-from langgraph crosses back out: callers receive a :class:`~xmas.trace.Trace`,
+from langgraph crosses back out: callers receive a :class:`~xmas.harnesses.records.trace.Trace`,
 which is xmas's own data.
 
-Each run gets its own :class:`~xmas.budget.RunMeter`, handed to the nodes in the
+Each run gets its own :class:`~xmas.harnesses.budget.RunMeter`, handed to the nodes in the
 run config under :data:`RUN_KEY`. Nodes check the budget on it before each call
 and keep every finished visit's record there, so a failed run still returns
 what it did. When the system's store is a file, the meter also writes each
-record, event and model call to the run's :class:`~xmas.store.RunLog` as it
+record, event and model call to the run's :class:`~xmas.harnesses.records.store.RunLog` as it
 happens, and the run's start and end are written beside them.
 
 In a typed system values are typed and render by
@@ -28,9 +28,9 @@ record a chain's item makes carries the item, and records keep the order of the
 items, however the items finish; an item resumed after a pause adds its records
 when it ends, after those of the items that ended before the pause.
 
-A system with people in it (a :class:`~xmas.human.HumanNode` at any depth) can
+A system with people in it (a :class:`~xmas.topologies.nodes.human.HumanNode` at any depth) can
 pause. A human ``h`` compiles to two nodes: ``h`` asks (it fills the question,
-keeps it in the run's :class:`~xmas.store.Store` and calls the host's asker
+keeps it in the run's :class:`~xmas.harnesses.records.store.Store` and calls the host's asker
 once) and the deferred ``h.wait`` takes the answer, so every other branch ends
 or reaches its own question first. A wait without an answer interrupts the
 graph; the run returns a trace with status ``paused`` and the open questions in
@@ -64,10 +64,7 @@ from langgraph.graph import StateGraph
 from langgraph.types import Command, Interrupt, Send, interrupt
 from promptolution.utils.token_counter import get_token_counter
 
-from xmas.agent import Agent
-from xmas.budget import RUNNING, RunMeter, VisitMeter, contestant
-from xmas.check import SENT, script_maps
-from xmas.edges import ANY_ERROR, Edge, EdgeKind
+from xmas.bundles.spec import VERSION_2
 from xmas.errors import (
     RUN_ENDS,
     BadFormat,
@@ -79,9 +76,11 @@ from xmas.errors import (
     Unanswered,
     classify,
 )
-from xmas.graph import END, START, back_edges, join_nodes
-from xmas.health import summarize
-from xmas.human import Asker, HumanNode, Pause, Question, answer_value, question_id
+from xmas.harnesses.budget import RUNNING, RunMeter, VisitMeter, contestant
+from xmas.harnesses.records.health import summarize
+from xmas.harnesses.records.store import RunLog, Store
+from xmas.harnesses.records.trace import AgentRecord, Event, Rejected, TokenUsage, ToolCall, Trace
+from xmas.harnesses.tools import run_script, run_tool_loop
 from xmas.llms.meta import (
     SupportsImages,
     SupportsMeta,
@@ -92,24 +91,25 @@ from xmas.llms.meta import (
 )
 from xmas.llms.parts import Part, render_parts
 from xmas.media import store
-from xmas.nodes import ScriptNode, SubsystemNode
-from xmas.predicates import Context, Predicate
-from xmas.prompts import safe_format
-from xmas.schemas import RETRY_NOTE, AnswerForm, FormError, compile_form
-from xmas.spec import VERSION_2
-from xmas.store import RunLog, Store
-from xmas.tools import run_script, run_tool_loop
-from xmas.trace import AgentRecord, Event, Rejected, TokenUsage, ToolCall, Trace
+from xmas.topologies.check import SENT, script_maps
+from xmas.topologies.edges.edge import ANY_ERROR, Edge, EdgeKind
+from xmas.topologies.edges.predicates import Context, Predicate
+from xmas.topologies.graph import END, START, back_edges, join_nodes
+from xmas.topologies.nodes.agent import Agent
+from xmas.topologies.nodes.forms import RETRY_NOTE, AnswerForm, FormError, compile_form
+from xmas.topologies.nodes.human import Asker, HumanNode, Pause, Question, answer_value, question_id
+from xmas.topologies.nodes.prompts import safe_format
+from xmas.topologies.nodes.script import ScriptNode, SubsystemNode
 from xmas.values import JSON, TEXT, ValueType, asset_kind, check_value, coerce_asset, parse_type, plain, render_value
 
 if TYPE_CHECKING:  # pragma: no cover
     from promptolution.llms.base_llm import BaseLLM
 
-    from xmas.budget import Budget
-    from xmas.chains import Chain
+    from xmas.harnesses.budget import Budget
     from xmas.llms.meta import CallMeta
     from xmas.mas import MAS
-    from xmas.routes import Join
+    from xmas.topologies.edges.chains import Chain
+    from xmas.topologies.edges.routes import Join
 
 __all__ = [
     "CONTINUE_MARKER",
@@ -152,7 +152,7 @@ near the old width on a desktop (cores plus four) and the same on every host.
 """
 
 RUN_KEY = "xmas_run"
-"""Key of the run's :class:`~xmas.budget.RunMeter` in ``config["configurable"]``."""
+"""Key of the run's :class:`~xmas.harnesses.budget.RunMeter` in ``config["configurable"]``."""
 
 ITEM_KEY = "xmas_item"
 """Key of the chain item a run works on, ``(index, key)``, in ``config["configurable"]``."""
@@ -628,7 +628,7 @@ def answer_plain(
     count_tokens: Callable[[str], float],
     meter: VisitMeter,
 ) -> tuple[str, Any, tuple[Rejected, ...], TokenUsage, CallMeta | None]:
-    """Ask for an answer in its form, once more with :data:`~xmas.schemas.RETRY_NOTE` if it does not fit.
+    """Ask for an answer in its form, once more with :data:`~xmas.topologies.nodes.forms.RETRY_NOTE` if it does not fit.
 
     Returns the accepted text, its value, the rejected answer (if any), and
     usage and metadata summed over both calls. A retry that does not fit
@@ -1015,7 +1015,7 @@ def parse_time(stamp: str) -> datetime:
 
 
 def keep(store: Store, question: Question, given: Mapping[str, Any], *, timed_out: bool = False) -> dict[str, Any]:
-    """Check an answer (:func:`~xmas.human.answer_value`), keep it in the store and return it in full."""
+    """Check an answer (:func:`~xmas.topologies.nodes.human.answer_value`), keep it in the store and return it."""
     answer = answer_value(question, given, now=datetime.now(UTC), timed_out=timed_out)
     store.answer(question.id, answer, who=answer["who"], answered_at=answer["answered_at"])
     return answer
@@ -1219,9 +1219,9 @@ def add_joins(
 
     A group without a relay (one plain edge from a node without error edges)
     is waited on at its node. Any other group gets the no-op relay node its
-    :class:`~xmas.routes.Join` names, which its sources route to. A merge needs
+    :class:`~xmas.topologies.edges.routes.Join` names, which its sources route to. A merge needs
     nothing: its edges stay plain, and it runs on whichever arrives. Nor does a
-    join at :data:`~xmas.graph.END`: the run ends once every branch has.
+    join at :data:`~xmas.topologies.graph.END`: the run ends once every branch has.
     ``exits`` names the node an edge out of a node leaves from, where that is
     another node.
 
@@ -1544,7 +1544,7 @@ class ChainNodes:
 def compile_mas(mas: MAS) -> Any:
     """Compile a MAS topology into an executable graph.
 
-    In a plain system, agents identified by :func:`xmas.graph.join_nodes` are
+    In a plain system, agents identified by :func:`xmas.topologies.graph.join_nodes` are
     deferred, so a node fed by predecessors at unequal depth runs once per
     query rather than once per wave of arriving inputs. In a typed system a node
     with conditional or error edges gets a :class:`Decision`, a join is a
@@ -1789,7 +1789,7 @@ def resume(
 
     The run goes on from its checkpoints in the system's store, in this
     process or a new one, with the prompts it paused with. Its budget counts
-    on from what it had used (:meth:`~xmas.budget.RunMeter.seed`), the wait
+    on from what it had used (:meth:`~xmas.harnesses.budget.RunMeter.seed`), the wait
     left out of its wall time. A question past its deadline takes its default;
     a question neither answered nor due stays open, and the run pauses again
     if it reaches nothing else.
@@ -1834,7 +1834,7 @@ def resume(
 def answer(mas: MAS, run_id: str, answers: Mapping[str, Mapping[str, Any]]) -> None:
     """Keep answers to a run's questions, ``{question id: answer}``, whether the run is paused or still running.
 
-    Each answer is checked against its question (:func:`~xmas.human.answer_value`);
+    Each answer is checked against its question (:func:`~xmas.topologies.nodes.human.answer_value`);
     a running run takes it when it reaches the question's wait.
 
     Raises:
@@ -1983,7 +1983,7 @@ def run_all(
 
     A trace's query is the start's query (:func:`query_text`).
 
-    Each run is logged to the system's store when it is a file (:class:`~xmas.store.RunLog`).
+    Each run is logged to the system's store when it is a file (:class:`~xmas.harnesses.records.store.RunLog`).
     A system that can pause runs unattended here: its questions go to its
     asker, and its chains and subsystems keep their threads in that file, else
     in a store of the batch's own, in memory.

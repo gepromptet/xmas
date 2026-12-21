@@ -10,11 +10,11 @@ from __future__ import annotations
 import pytest
 
 from xmas import MAS, Agent
-from xmas.edges import Edge, EdgeKind
+from xmas.bundles.spec import validate_spec
 from xmas.errors import MissingModel, RunStatus
-from xmas.graph import END, build_graph, validate_graph
-from xmas.prompts import decode_prompts, encode_prompts
-from xmas.spec import validate_spec
+from xmas.topologies.edges.edge import Edge, EdgeKind
+from xmas.topologies.graph import END, build_graph, validate_graph
+from xmas.topologies.nodes.prompts import decode_prompts, encode_prompts
 
 from .conftest import MockLLM
 

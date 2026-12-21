@@ -18,18 +18,18 @@ from langgraph.checkpoint.serde.event_hooks import SerdeEvent, register_serde_ev
 
 from tests.conftest import MockLLM, SeeingLLM, req
 from xmas import MAS, Agent, Budget, ScriptNode, SubsystemNode
-from xmas.budget import RUNNING
-from xmas.edges import Edge, EdgeKind
 from xmas.errors import ErrorKind, Stopped
-from xmas.graph import END
-from xmas.human import HumanNode, Question, ReplayAsker
+from xmas.harnesses.budget import RUNNING
+from xmas.harnesses.records.store import Store
+from xmas.harnesses.records.trace import Event, Trace
+from xmas.harnesses.tools import tool
 from xmas.llms.meta import CallMeta
 from xmas.optimizers.graph_updater import GraphUpdater
 from xmas.optimizers.synthesis import MechanicalSynthesizer
 from xmas.optimizers.topology import TopologyBudget
-from xmas.store import Store
-from xmas.tools import tool
-from xmas.trace import Event, Trace
+from xmas.topologies.edges.edge import Edge, EdgeKind
+from xmas.topologies.graph import END
+from xmas.topologies.nodes.human import HumanNode, Question, ReplayAsker
 
 ROOT = Path(__file__).resolve().parents[1]
 TOM = {"who": "tom"}
@@ -552,7 +552,7 @@ def test_early_answers(monkeypatch: pytest.MonkeyPatch) -> None:
                 gated_mas.answer("e2", {question: {"approved": True, **TOM}})
         return real(value)
 
-    monkeypatch.setattr("xmas.runtime.interrupt", landing)
+    monkeypatch.setattr("xmas.harnesses.run.interrupt", landing)
     assert run(gated_mas, {"query": "q"}, "e2").status == "ok"
     monkeypatch.undo()
 

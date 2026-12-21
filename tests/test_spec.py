@@ -22,22 +22,32 @@ import pytest
 import yaml
 
 from xmas import END, MAS, START, Agent
-from xmas.chains import ForEach
-from xmas.check import check_system
 from xmas.convert import document_text
-from xmas.edges import Edge, EdgeKind, dump_edges, parse_edges
 from xmas.errors import RunStatus
-from xmas.health import HealthSettings, summarize
-from xmas.human import ANSWER_FIELDS, FORMS, HumanNode, Pause, Question, ReplayAsker, answer_value, fill, question_id
+from xmas.harnesses.records.health import HealthSettings, summarize
+from xmas.harnesses.records.store import Store
+from xmas.harnesses.records.trace import AgentRecord, Event, Trace
+from xmas.harnesses.tools import Tool, ToolSource, tool
 from xmas.media import TEXT_ONLY, Capabilities, File
-from xmas.nodes import ScriptNode, SubsystemNode
 from xmas.optimizers.graph_updater import GraphUpdater
 from xmas.optimizers.synthesis import MechanicalSynthesizer
 from xmas.optimizers.topology import TopologyBudget
-from xmas.routes import Join
-from xmas.store import Store
-from xmas.tools import Tool, ToolSource, tool
-from xmas.trace import AgentRecord, Event, Trace
+from xmas.topologies.check import check_system
+from xmas.topologies.edges.chains import ForEach
+from xmas.topologies.edges.edge import Edge, EdgeKind, dump_edges, parse_edges
+from xmas.topologies.edges.routes import Join
+from xmas.topologies.nodes.human import (
+    ANSWER_FIELDS,
+    FORMS,
+    HumanNode,
+    Pause,
+    Question,
+    ReplayAsker,
+    answer_value,
+    fill,
+    question_id,
+)
+from xmas.topologies.nodes.script import ScriptNode, SubsystemNode
 from xmas.values import ValueType
 
 from .conftest import (

@@ -36,8 +36,8 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 
-from xmas.prompts import extract_placeholders
-from xmas.spec import V2_KEYS, VERSION_2
+from xmas.bundles.spec import V2_KEYS, VERSION_2
+from xmas.topologies.nodes.prompts import extract_placeholders
 
 if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Iterator, Mapping

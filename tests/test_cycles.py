@@ -11,9 +11,9 @@ from __future__ import annotations
 import networkx as nx
 import pytest
 
-import xmas.runtime as engine
+import xmas.harnesses.run as engine
 from xmas import MAS, Agent
-from xmas.graph import END, SENTINELS, START, back_edges, build_graph, forward_predecessors, join_nodes
+from xmas.topologies.graph import END, SENTINELS, START, back_edges, build_graph, forward_predecessors, join_nodes
 
 from .conftest import MockLLM
 

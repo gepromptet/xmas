@@ -3,18 +3,18 @@
 A tool is described once, as a :class:`Tool`: a name, a description and a JSON
 Schema of its arguments, derived from a plain function by :func:`tool`. Where a
 tool runs is a :class:`ToolSource`. Bare ``Tool`` objects run in-process
-(:class:`LocalTools`); :class:`xmas.tools.mcp.MCPTools` runs them on an MCP
+(:class:`LocalTools`); :class:`xmas.harnesses.tools.mcp.MCPTools` runs them on an MCP
 server. A MAS resolves ``Agent.tools`` names against its sources when it is
 built, so a misspelled name fails before any model is called.
 
 An agent with tools runs a bounded loop in its node: the model may request tool
 calls, each result goes back as a ``role=tool`` message, and after
 ``max_tool_rounds`` such turns one last turn with the tools withheld forces a
-text answer. Every call is kept as a :class:`~xmas.trace.ToolCall` on the
+text answer. Every call is kept as a :class:`~xmas.harnesses.records.trace.ToolCall` on the
 agent's record. A tool that fails is data (the model sees the error and may try
 again); a source that refuses the caller ends the run.
 
-The same registry serves script nodes: a :class:`~xmas.nodes.ScriptNode` names a
+The same registry serves script nodes: a :class:`~xmas.topologies.nodes.script.ScriptNode` names a
 tool in ``uses`` and :func:`run_script` runs it with values from the graph. A tool
 reads its parameters (:attr:`Tool.reads`) and writes :attr:`Tool.writes`. A script node
 that writes a picture, a sound or a file returns a :class:`~pathlib.Path` (copied
@@ -36,9 +36,8 @@ from langgraph.errors import GraphBubbleUp
 from pydantic import BaseModel, ValidationError
 
 from xmas.errors import BadFormat, BudgetExceeded, Stopped, XmasError
-from xmas.media import store
-from xmas.schemas import RETRY_NOTE
-from xmas.tools.schema import (
+from xmas.harnesses.records.trace import TokenUsage, ToolCall
+from xmas.harnesses.tools.schema import (
     arguments_from,
     arguments_model,
     describe_validation_error,
@@ -47,16 +46,17 @@ from xmas.tools.schema import (
     split_docstring,
     valid_tool_name,
 )
-from xmas.trace import TokenUsage, ToolCall
+from xmas.media import store
+from xmas.topologies.nodes.forms import RETRY_NOTE
 from xmas.values import TEXT, ValueType, asset_kind, check_value, coerce_asset, parse_type, type_of_hint
 
 if TYPE_CHECKING:  # pragma: no cover
     from promptolution.llms.base_llm import BaseLLM
 
-    from xmas.agent import Agent
-    from xmas.budget import RunMeter, VisitMeter
+    from xmas.harnesses.budget import RunMeter, VisitMeter
     from xmas.llms.meta import CallMeta, SupportsMeta
     from xmas.llms.parts import Part
+    from xmas.topologies.nodes.agent import Agent
 
 __all__ = [
     "LocalTools",
@@ -224,7 +224,7 @@ class ToolCallRequest:
 class ToolSource:
     """Where a MAS resolves tool names.
 
-    :class:`xmas.tools.mcp.MCPTools` is one; bare local Tools are wrapped in a
+    :class:`xmas.harnesses.tools.mcp.MCPTools` is one; bare local Tools are wrapped in a
     :class:`LocalTools`.
     """
 
@@ -493,7 +493,7 @@ def run_tool_loop(  # noqa: PLR0913, PLR0917  the public signature, kept for exi
     the model is still asking after that, one more turn with the tools
     withheld forces a text answer. With ``check``, a final answer it
     names a problem with stays in the conversation, and one more turn, tools
-    withheld, asks again with :data:`~xmas.schemas.RETRY_NOTE`; that answer is
+    withheld, asks again with :data:`~xmas.topologies.nodes.forms.RETRY_NOTE`; that answer is
     returned unchecked. Every turn is checked against ``meter`` before it starts.
 
     Returns:

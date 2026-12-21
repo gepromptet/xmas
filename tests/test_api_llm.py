@@ -15,15 +15,15 @@ import pytest
 from openai.types.chat import ChatCompletion
 
 from xmas import MAS, Agent, AgentRecord, Budget, TokenUsage
-from xmas.budget import RunMeter
 from xmas.errors import EmptyResponse, ErrorKind, XmasError
+from xmas.harnesses.budget import RunMeter
+from xmas.harnesses.tools import ToolCallRequest, index_tools, run_tool_loop
 from xmas.llms.api_llm import APILLM
 from xmas.llms.call_log import CallLog
 from xmas.llms.meta import CallMeta, TokenPrice, supports_images, supports_meta, supports_parts
 from xmas.llms.parts import Part, content_text, has_media, marker, render_parts, to_content
 from xmas.media import MAX_PART_BYTES, Ref
-from xmas.prompts import safe_format
-from xmas.tools import ToolCallRequest, index_tools, run_tool_loop
+from xmas.topologies.nodes.prompts import safe_format
 from xmas.utils import approximate_tokens
 
 from .conftest import BASE_URL, add, answer, recording_llm, requires_gateway
