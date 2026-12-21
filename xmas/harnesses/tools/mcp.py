@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 from mcp.types import AudioContent, BlobResourceContents, CallToolResult, EmbeddedResource, ImageContent, TextContent
 
+from xmas.config import redact_url
 from xmas.errors import XmasError
 from xmas.harnesses.tools import Tool, ToolSource
 from xmas.harnesses.tools.mcp_session import McpSession
@@ -145,9 +146,9 @@ class MCPTools(ToolSource):
         self.close()
 
     def __repr__(self) -> str:
-        """Name the endpoint and the name, never the key."""
+        """Name the endpoint, without credentials or query, and the name; never the key."""
         named = "" if self.name is None else f", name={self.name!r}"
-        return f"MCPTools({self.url!r}{named})"
+        return f"MCPTools({redact_url(self.url)!r}{named})"
 
 
 def media_blocks(result: CallToolResult) -> list[tuple[bytes, str]]:

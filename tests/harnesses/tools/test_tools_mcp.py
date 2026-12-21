@@ -354,6 +354,11 @@ def test_repr_never_shows_the_key() -> None:
     assert KEY not in repr(MCPTools("http://h/mcp", KEY))
 
 
+def test_repr_hides_credentials_in_the_url() -> None:
+    shown = repr(MCPTools("https://ann:hunter2@h.example/mcp?token=s3cret#frag", KEY, name="web"))
+    assert shown == "MCPTools('https://h.example/mcp', name='web')"
+
+
 # ----------------------------------------------------------- result mapping
 
 
